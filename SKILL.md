@@ -49,6 +49,8 @@ The order is fixed. Stop at every **checkpoint** and show the user the files nam
    13 px on the paladin).
 4. Write `brief.md`: what must survive into the miniature (from the user's words and the images), the target size
    (the army slot if known, otherwise 32 mm on a 25 mm base, labelled as a pilot default), and the measurements.
+5. No back image: ask whether a back or side view exists, even a rough one. If not, say in the brief and at the
+   checkpoint that the back will be invented (see "Front-only characters").
 
 **Checkpoint:** the user confirms the brief.
 
@@ -106,6 +108,21 @@ and proportions; the head close-up paint follows the model's own proportions. Co
    GLB too: decimation must not collapse the face.
 
 **Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
+
+## Front-only characters
+
+Tested on the paladin with its back image removed (`characters/paladin-front`, its `decisions.jsonl` has the evidence):
+
+- Every stage runs without a back image: the back camera fit and rear-hair projection are skipped.
+- Front, three-quarter views and the face come out as well as the two-view run (front IoU 0.83 vs 0.79).
+- The back is invented, and wrong in the same way every time: the paladin lost its long hair down the back and its
+  closed robe, and the paint model dressed the open shape in a different costume (bodice, short skirt).
+- The cause is the shape, not the paint: paint uses the front only in both cases (check with `mg judge --flat`).
+- More shape seeds (7, 42, 123) and the single-image model (`stages.shape.preset: "single"`) did not fix it. The
+  single-image model fits the front best but is flatter and smudges the face. Do not spend runs on either.
+- Only a back view fixes it. Without one, deliver with the back marked "invented" in the brief and the critique,
+  and judge rear views for plausibility, not likeness. A back view drafted by an image model and approved by the
+  user is the untried route (no local image model is set up).
 
 ## Lessons from the paladin (check these, do not rediscover them)
 

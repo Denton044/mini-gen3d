@@ -38,7 +38,9 @@ def shape(char, force=False, label=None):
     if not r.reused:
         cmd = [hunyuan_python(), script("hunyuan/hy_run.py"), r.dir, "--front", f, "--skip-paint",
                "--seed", sc.get("seed", 42), "--raster", sc.get("raster", "mtl")]
-        if b:
+        if sc.get("preset"):
+            cmd += ["--shape-preset", sc["preset"]]
+        if b and sc.get("preset") != "single":
             cmd += ["--back", b]
         r.sh(cmd, heavy=True)
         r.finish({"shape": r.dir / "shape.glb"})

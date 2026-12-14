@@ -20,7 +20,8 @@ sys.path.insert(0, str(HY))
 os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 SHAPE = {"mv": ("tencent/Hunyuan3D-2mv", "hunyuan3d-dit-v2-mv"),
-         "mv-turbo": ("tencent/Hunyuan3D-2mv", "hunyuan3d-dit-v2-mv-turbo")}
+         "mv-turbo": ("tencent/Hunyuan3D-2mv", "hunyuan3d-dit-v2-mv-turbo"),
+         "single": ("tencent/Hunyuan3D-2", "hunyuan3d-dit-v2-0")}  # single image: front only
 PAINT = {"2.0": ("tencent/Hunyuan3D-2", "hunyuan3d-paint-v2-0"),
          "2.0-turbo": ("tencent/Hunyuan3D-2", "hunyuan3d-paint-v2-0-turbo")}
 VIEWS = ("front", "left", "back", "right")
@@ -70,7 +71,9 @@ def main():
             model_path=repo, subfolder=sub, device="mps", use_safetensors=True, variant="fp16")
         log["shape_load_s"] = round(time.time() - t0, 1)
         t0 = time.time()
-        mesh = pipe(image=images, num_inference_steps=a.steps, octree_resolution=a.octree,
+        if a.shape_preset == "single" and set(images) != {"front"}:
+            sys.exit("--shape-preset single takes --front only")
+        mesh = pipe(image=images["front"] if a.shape_preset == "single" else images, num_inference_steps=a.steps, octree_resolution=a.octree,
                     num_chunks=12000, generator=torch.manual_seed(a.seed), output_type="trimesh")[0]
         log["shape_s"] = round(time.time() - t0, 1)
         log["shape_faces"] = int(len(mesh.faces))

@@ -567,6 +567,15 @@
             "cr"
           ],
           "default": "mtl"
+        },
+        "preset": {
+          "enum": [
+            "mv",
+            "mv-turbo",
+            "single"
+          ],
+          "default": "mv",
+          "description": "Shape model (shape stage only): mv = Hunyuan3D-2mv (front, optionally back); single = Hunyuan3D-2 single-image model (front only)."
         }
       }
     }

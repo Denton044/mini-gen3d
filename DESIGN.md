@@ -73,12 +73,12 @@ model.
   01 pass 8's texture and the export preview GLB byte for byte (`tests/test_paladin_repro.py`, slow, 90 s).
 - The export passes the mirrored Tabletop checks: 39,500 triangles, 3,385,500 bytes.
 - `mg annotate`, `mg judge` and `mg compare` produce their sheets for the paladin.
+- Shape, paint and head-paint inference through `mg run`, with every derived value computed (no overrides):
+  `characters/paladin-front`, the front-only control test (2026-12-14). Export passes all checks.
 
 ## Not yet verified
 
 - `setup/hunyuan.sh` was written from the record of the working machine and has not been run on a clean one.
-- Shape, paint and head-paint inference through `mg run` (the paladin uses caches). The scripts are the ones that
-  ran; the runner's command lines for them are new.
 - A second character. The plan's next experiment, and the real test of the derived values and of SKILL.md.
 - Oval bases: `basekit` supports them, the export does not pass them through yet.
 
