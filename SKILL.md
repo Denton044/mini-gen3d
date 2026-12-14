@@ -1,0 +1,128 @@
+---
+name: mini-gen3d
+description: Use when the user gives reference images of a character (front, ideally back) and wants a textured digital miniature (GLB) for Tabletop. The LLM writes the brief and the character config, places the annotations, judges every pass from fixed renders, and stops at the user's checkpoints; the mg commands do the 3D work.
+---
+
+# Reference images to a digital miniature
+
+The user brings reference images and a sentence or two of intent. You write everything the pipeline needs to know
+(`brief.md`, `character.json`, `decisions.jsonl`, each pass's `critique.json`) and you read the renders it makes.
+The code does the geometry, projection, painting, cleanup and export, and checks what you write against
+`schemas/`. Nothing you write is trusted until you have looked at it drawn back onto the art or the model.
+
+All commands run from the repo root as `uv run mg ...`. `DESIGN.md` explains why it works this way; `README.md`
+has setup.
+
+## Working rules
+
+These come from the paladin plan (`docs/paladin-plan/`) and the paladin's own history.
+
+- **Evidence before the next step.** Each stage ends with something to look at: an overlay, a render sheet, a
+  verification report. Look at it, say what it shows, then decide.
+- **One change per pass.** When fixing, change one setting in `character.json`, rerun that stage, judge it against
+  the previous pass. Say which defect the change targets.
+- **Never overwrite.** Run folders are never reused for a different config. The user's delivered file is replaced
+  only after the user approves.
+- **Write it down.** Every change to `character.json` and every selection is one line in `decisions.jsonl`
+  (`schemas/decision.schema.json`), with the evidence. A choice the user has not approved has status `proposed`.
+- **Never guess what is not visible.** A landmark you cannot see is `"hidden"`. A cause you have not shown with
+  evidence is "unknown".
+- **Your scores are provisional.** Say when judging was not blind. Use `mg compare` when choosing between
+  variants.
+- **One heavy process at a time** (inference uses up to 29 GB). Local only: no uploads, no paid inference.
+- **Stop when it stops helping.** At most 8 passes per stage, or stop after 2 passes without a gain. Report the
+  best result and the remaining defect rather than pressing on.
+
+## Process
+
+The order is fixed. Stop at every **checkpoint** and show the user the files named there.
+
+### 1. Intake
+
+1. `uv run mg new <name>`, copy the user's images into `characters/<name>/refs/` unchanged, and record their sha256
+   in `refs/SOURCES.sha256`.
+2. Look at every image. Work out which is the front and which the back, whether there is a clean cut-out on
+   transparent or white (shape generation needs one: `shape_front`, `shape_back`), and the highest-resolution
+   version for projection (`front`, `back`).
+3. Measure the face: eye-centre spacing in pixels on the `front` image. The paint model sees the figure at 512 px,
+   so spacing below about 20 px there means the face will be lost and the close-up head paint is needed (it was
+   13 px on the paladin).
+4. Write `brief.md`: what must survive into the miniature (from the user's words and the images), the target size
+   (the army slot if known, otherwise 32 mm on a 25 mm base, labelled as a pilot default), and the measurements.
+
+**Checkpoint:** the user confirms the brief.
+
+### 2. Annotate
+
+1. `uv run mg annotate <name>` gives the full image with a coarse grid. Pick a rectangle around the face, then
+   `uv run mg annotate <name> --rect x0,y0,x1,y1` for an 8x grid with labels every 10 px.
+2. Read coordinates off the grid into `character.json` → `annotations` (`schemas/character.schema.json`):
+   - `front_landmarks.points`: eye corners and centres, nose tip, mouth corners, lower lip, chin. The image-left
+     eye is the figure's right eye: name points by the figure's side and say so in `notes`. Put two or three in
+     `held_out` (they measure the camera fit). Set `verified: false`.
+   - `outlines`: `face` (skin from hairline through the neck to the collar), `side` (hair beside the face),
+     `exclude` (ears, jewellery, hilts), `jaw` (a polyline, for the neck-shadow fill).
+   - `head_rect_px`: head, ears and hair down to the shoulders.
+   - `back.box_px` (the figure in the back image) and `back.ellipse_px` (the rear hair) if there is a back image.
+3. `uv run mg annotate <name>` again and look at `runs/<name>/annotate/overlay-front.png` (and `-back`). Check each
+   point and edge against the art. Fix and redraw, at most two rounds. Then set `verified` to
+   `{"by": "<you>", "how": "overlay on an 8x grid", "date": "..."}`.
+4. `uv run mg check <name>`.
+
+### 3. Shape and paint
+
+`uv run mg run <name> shape` (about 13 minutes), then `paint` (about 5 minutes). Skip inference by naming a GLB
+in `stages.<stage>.cache`. Then `uv run mg run <name> fit`: check the IoU and landmark residuals it prints
+(paladin: IoU 0.79, residuals 7 to 8 px; much worse means the landmarks or the shape are wrong) and the derived
+values in `runs/<name>/fit/latest/derived.json`.
+
+`uv run mg judge <name> --glb runs/<name>/paint/latest/paint.glb` and `--flat` on the same file. Judge the shape
+from the flat-colour sheet: blocks and dark facets there are geometry, not paint.
+
+**Checkpoint:** the user sees the shape and the raw paint.
+
+### 4. Face and head
+
+`uv run mg run <name> project`, then `head`. Judge after each (`uv run mg judge <name> --glb ...` on the stage's
+texture swapped in, or run `cleanup` with hair off and judge its master). Projection inherits the art's lighting
+and proportions; the head close-up paint follows the model's own proportions. Compare them blind with
+`mg compare` when unsure.
+
+### 5. Cleanup passes
+
+1. Start from the flat-colour test (`mg judge --flat`): fix geometry (smoothing) before paint.
+2. Each pass: change one setting under `stages.cleanup`, `uv run mg run <name> cleanup --label pass-N`,
+   `uv run mg judge <name> --label pass-N`, then write `critique.json` beside the sheets from
+   `critique.template.json` (`schemas/critique.schema.json`), and add a line to `decisions.jsonl`.
+3. Look at all six head views and the 128 px gameplay view every time. A front-only gain that breaks a side view
+   is a regression.
+
+### 6. Selection and export
+
+1. Choosing between candidates: `uv run mg compare <name> a=<judge run> b=<judge run>`, score
+   `comparison.png` into `scores.json` (`schemas/scores.schema.json`) before opening `comparison-key.json`.
+   Acceptance: total 8/10 or more, eyes 2, integration 2, no gameplay regression.
+2. `uv run mg run <name> export`: it must end `all_pass True` (Tabletop's limits, mirrored). Judge the exported
+   GLB too: decimation must not collapse the face.
+
+**Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
+
+## Lessons from the paladin (check these, do not rediscover them)
+
+- The paint model loses faces it sees small: give it the head alone (`head` stage) and keep only triangles facing
+  its reference camera; it invents faces on the opposite views.
+- Generated meshes come unwelded with voxel stair-steps: `cleanup.smooth` welds and smooths. Blocky shading is
+  geometry; check with `--flat` before repainting anything.
+- Never feather or blur weights in UV space: small UV islands pick up their neighbours. `hair_fix` feathers in 3D.
+- Colours written into 8-bit images are sRGB. Choose them in linear light only if you encode them.
+- Blender Decimate protects a vertex group only with `invert_vertex_group` (handled in `tabletop_build.py`).
+- A shadow in the art projected onto a longer model jaw becomes a dark band on the chin: `project.face.stretch`.
+
+## Files
+
+| File | Who writes it |
+|---|---|
+| `characters/<name>/refs/*` | the user (copied unchanged) |
+| `characters/<name>/brief.md`, `character.json`, `decisions.jsonl` | you |
+| `runs/<name>/<stage>/<NNN>-<key>/` | mg (run.json: config, input and output hashes, timings) |
+| `runs/<name>/judge/*/critique.json`, `runs/<name>/compare/*/scores.json` | you |

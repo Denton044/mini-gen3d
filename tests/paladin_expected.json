@@ -1,0 +1,9 @@
+{
+ "note": "Outputs of `mg run paladin all` from the cache. They equal the face-study-01 files (F p3-face, G1, blender round 01 pass 8, export-preview) byte for byte, checked 2026-12-14.",
+ "sha256": {
+  "project/p3-face/basecolor.png": "eedadec7367116a3189366d1adbd636c7d59f7ae369cc55a162f22860a5a4e00",
+  "head/transfer/basecolor.png": "b28603067444957d126310322f629f7f28704e3f6349525749399299ca2144a3",
+  "cleanup/hair/basecolor.png": "cfa1a0fedd6d5029abe855230ddf52b430e34d20a68ae25738dc92b08bafa0c8",
+  "export/paladin-tabletop.glb": "acbe1e05ae57394a92f256f942210a3c679e580ef675d730fe1f81c450210dd2"
+ }
+}

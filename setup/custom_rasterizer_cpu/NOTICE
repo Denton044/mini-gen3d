@@ -1,0 +1,3 @@
+CPU-only build of the custom_rasterizer from Tencent's Hunyuan3D-2 (via hunyuan3d-mlx 27b277e,
+hy3dgen/texgen/custom_rasterizer): the CUDA kernel removed, rasterize_image patched to always run the CPU kernel.
+The original code is under the Tencent Hunyuan3D-2 Community License; this copy keeps that licence.

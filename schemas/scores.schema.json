@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mini-gen3d/scores.schema.json",
+  "title": "Blind selection scores",
+  "description": "Scorecard from the paladin plan (02-recover-likeness.md). Rows are shuffled letters from compare.py; the key is opened only after scores are written. Agent-only scores are provisional.",
+  "type": "object",
+  "required": ["judge", "key_opened_after_scoring", "rows"],
+  "additionalProperties": false,
+  "properties": {
+    "judge": {"type": "string"},
+    "provisional": {"type": "boolean", "description": "True when no person scored."},
+    "key_opened_after_scoring": {"const": true},
+    "rows": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["eyes", "expression", "structure", "integration", "gameplay"],
+        "additionalProperties": false,
+        "properties": {
+          "eyes": {"enum": [0, 1, 2]},
+          "expression": {"enum": [0, 1, 2]},
+          "structure": {"enum": [0, 1, 2]},
+          "integration": {"enum": [0, 1, 2]},
+          "gameplay": {"enum": [0, 1, 2]},
+          "note": {"type": "string"}
+        }
+      }
+    },
+    "acceptance": {"type": "string", "default": "total >= 8, eyes == 2, integration == 2, no gameplay regression"}
+  }
+}

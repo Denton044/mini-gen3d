@@ -1,0 +1,18 @@
+{
+  "views": {
+    "front": "/Users/dentonzhao/personal/army-miniatures/blood-elves/out-gen3d/paladin/inputs/front.png",
+    "back": "/Users/dentonzhao/personal/army-miniatures/blood-elves/out-gen3d/paladin/inputs/back.png"
+  },
+  "seed": 42,
+  "shape_preset": "mv",
+  "paint_preset": "2.0",
+  "paint_backend": "mlx",
+  "steps": 30,
+  "octree": 256,
+  "texture_size": 1024,
+  "torch": "2.11.0",
+  "paint_load_s": 6.0,
+  "raster": "mtl",
+  "paint_refs": "front",
+  "paint_s": 280.2
+}

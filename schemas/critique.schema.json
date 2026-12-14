@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mini-gen3d/critique.schema.json",
+  "title": "Critique of one judged pass",
+  "description": "Written by the judge (LLM or person) after looking at a pass's sheet-head.png and sheet-full.png, saved as critique.json in the pass folder. One defect per entry; the next pass changes one thing and says which defect it targets.",
+  "type": "object",
+  "required": ["stage", "pass", "judge", "blind", "compared_to", "defects", "verdict"],
+  "additionalProperties": false,
+  "properties": {
+    "stage": {"type": "string"},
+    "pass": {"type": "string"},
+    "judge": {"type": "string", "description": "e.g. claude-opus-5-5 (in session), or a person's name."},
+    "blind": {"type": "boolean", "description": "True only if the judge did not know which variant was which."},
+    "compared_to": {"type": "string", "description": "The pass or variant this one is compared against."},
+    "better": {"type": "array", "items": {"type": "string"}},
+    "defects": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["view", "region", "defect", "severity"],
+        "additionalProperties": false,
+        "properties": {
+          "view": {"enum": ["ref", "l34", "lprof", "rear", "rprof", "r34", "full", "gameplay", "clay", "flat"]},
+          "region": {"type": "string", "description": "e.g. face, eyes, hair-left, bun, ears, base"},
+          "defect": {"type": "string"},
+          "severity": {"enum": ["blocker", "major", "minor"]},
+          "cause": {"type": "string", "description": "Only if shown by evidence (say which); otherwise 'unknown'."},
+          "proposed_fix": {"type": "string"}
+        }
+      }
+    },
+    "verdict": {"enum": ["continue", "select", "revert", "stop"], "description": "select: this pass is the candidate; revert: worse than compared_to; stop: diminishing returns or pass limit."},
+    "notes": {"type": "string"}
+  }
+}

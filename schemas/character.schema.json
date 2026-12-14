@@ -1,0 +1,574 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "mini-gen3d/character.schema.json",
+  "title": "Character config",
+  "description": "One character, written by the LLM from the user's reference images and brief, checked by `mg check`. Pixel coordinates are source pixels of the named reference image, origin top-left, x right, y down. 3D values are glTF (Y up, front +Z) unless a key says blender.",
+  "type": "object",
+  "required": [
+    "name",
+    "brief",
+    "refs",
+    "size",
+    "annotations",
+    "stages"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$",
+      "description": "Folder and file prefix."
+    },
+    "brief": {
+      "type": "string",
+      "description": "Path to brief.md, relative to the character folder."
+    },
+    "refs": {
+      "type": "object",
+      "description": "Reference images, relative to the character folder. shape_* feed shape generation (cut-out on transparent or white); front/back are the art projected and annotated (highest resolution available).",
+      "required": [
+        "front"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "front": {
+          "type": "string"
+        },
+        "back": {
+          "type": "string"
+        },
+        "shape_front": {
+          "type": "string"
+        },
+        "shape_back": {
+          "type": "string"
+        }
+      }
+    },
+    "size": {
+      "type": "object",
+      "required": [
+        "height_mm",
+        "base_mm"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "height_mm": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 200,
+          "description": "Feet to crown."
+        },
+        "base_mm": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "base_tex": {
+          "enum": [
+            "plain",
+            "rich"
+          ],
+          "default": "rich"
+        },
+        "label": {
+          "type": "string",
+          "description": "Why this size, e.g. the army slot or 'pilot default'."
+        }
+      }
+    },
+    "annotations": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "front_landmarks": {
+          "type": "object",
+          "required": [
+            "points",
+            "verified"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "points": {
+              "type": "object",
+              "description": "Named points. Required names for the face stages: eye_l_centre, eye_r_centre, nose_tip, chin. 'hidden' marks a point that is not visible: never guess it.",
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/pt"
+                  },
+                  {
+                    "const": "hidden"
+                  }
+                ]
+              }
+            },
+            "held_out": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Points kept out of the camera fit, used to measure its error."
+            },
+            "convention": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "verified": {
+              "$ref": "#/$defs/verified"
+            }
+          }
+        },
+        "outlines": {
+          "type": "object",
+          "required": [
+            "face",
+            "verified"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "face": {
+              "$ref": "#/$defs/poly",
+              "description": "Skin of the face down through the neck to the collar."
+            },
+            "side": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/poly"
+              },
+              "description": "Hair beside the face."
+            },
+            "exclude": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/poly"
+              },
+              "description": "Ears, jewellery, hilts: never projected."
+            },
+            "jaw": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/pt"
+              },
+              "minItems": 3,
+              "description": "Jawline, left to right in the image; enables the neck-shadow fill."
+            },
+            "feather_px": {
+              "type": "number",
+              "default": 4
+            },
+            "even_strength": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.6
+            },
+            "even_sigma": {
+              "type": "number",
+              "default": 6
+            },
+            "convention": {
+              "type": "string"
+            },
+            "notes": {
+              "type": "string"
+            },
+            "verified": {
+              "$ref": "#/$defs/verified"
+            }
+          }
+        },
+        "head_rect_px": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "x0,y0,x1,y1 around head, ears and hair to the shoulders, for the close-up paint."
+        },
+        "back": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "box_px": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "Figure box in the back art, for the back camera fit."
+            },
+            "ellipse_px": {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 4,
+              "maxItems": 4,
+              "description": "cx,cy,rx,ry of the rear hair to project."
+            },
+            "verified": {
+              "$ref": "#/$defs/verified"
+            }
+          }
+        }
+      }
+    },
+    "derived_overrides": {
+      "type": "object",
+      "description": "Values `mg derive` normally computes from the landmarks and the mesh; set one only to keep a historic result or after a judged pass shows the derived value is wrong (say why in decisions.jsonl).",
+      "additionalProperties": false,
+      "properties": {
+        "face_crop_px": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "face_ecc_ellipse_px": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "face_ellipsoid": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 6,
+          "maxItems": 6,
+          "description": "cx,cy,cz,rx,ry,rz glTF."
+        },
+        "hair_ymin": {
+          "type": "number"
+        },
+        "protect_face_blender": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "x,z,rx,rz in the master's Blender frame."
+        },
+        "protect_head_blender": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "protect_head_r": {
+          "type": "number"
+        },
+        "protect_head_zmin": {
+          "type": "number"
+        },
+        "frame_head_blender": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "x,y,z,size for the judging head views."
+        },
+        "frame_full_blender": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "fit_box_px": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "Head inspection box for the front camera fit (source px)."
+        }
+      }
+    },
+    "stages": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "$ref": "#/$defs/gen"
+        },
+        "paint": {
+          "$ref": "#/$defs/gen"
+        },
+        "project": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "back": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "feather": {
+                  "type": "number"
+                },
+                "nv": {
+                  "$ref": "#/$defs/range"
+                }
+              }
+            },
+            "side": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "nv": {
+                  "$ref": "#/$defs/range"
+                },
+                "nv_top": {
+                  "$ref": "#/$defs/range"
+                }
+              }
+            },
+            "face": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "warp": {
+                  "enum": [
+                    "none",
+                    "euclidean",
+                    "affine"
+                  ]
+                },
+                "stretch": {
+                  "type": "array",
+                  "items": {
+                    "type": "number"
+                  },
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "description": "y0 (source px), factor: stretch the art vertically below y0."
+                }
+              }
+            }
+          }
+        },
+        "head": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "cache": {
+              "type": "string",
+              "description": "A head-paint GLB to reuse instead of running inference."
+            },
+            "orient": {
+              "enum": [
+                "asis",
+                "zflip"
+              ],
+              "default": "zflip"
+            },
+            "yaw": {
+              "type": "number",
+              "default": 0
+            },
+            "transfer_nv": {
+              "$ref": "#/$defs/range"
+            }
+          }
+        },
+        "cleanup": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "smooth": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "lambda": {
+                  "type": "number"
+                },
+                "iter": {
+                  "type": "integer"
+                }
+              }
+            },
+            "hair": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": true
+                },
+                "thin": {
+                  "type": "number"
+                },
+                "front": {
+                  "$ref": "#/$defs/range"
+                },
+                "chroma": {
+                  "type": "number"
+                },
+                "lcompress": {
+                  "type": "number"
+                },
+                "smooth": {
+                  "type": "number"
+                },
+                "strand": {
+                  "type": "number"
+                },
+                "strand_freq": {
+                  "type": "number"
+                },
+                "lift": {
+                  "type": "number"
+                },
+                "bshift": {
+                  "type": "number"
+                },
+                "pal_pct": {
+                  "type": "number"
+                },
+                "feather3d": {
+                  "type": "number"
+                },
+                "pad": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "export": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "target_tris": {
+              "type": "integer",
+              "default": 39500
+            },
+            "max_tris": {
+              "type": "integer",
+              "default": 40000
+            },
+            "earth_step": {
+              "type": "number",
+              "default": 0.9
+            },
+            "sink_mm": {
+              "type": "number",
+              "default": 0.2
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "pt": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "poly": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/pt"
+      },
+      "minItems": 3
+    },
+    "range": {
+      "type": "array",
+      "items": {
+        "type": "number"
+      },
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "verified": {
+      "description": "false until the author has looked at the overlay; then who checked and how.",
+      "oneOf": [
+        {
+          "const": false
+        },
+        {
+          "type": "object",
+          "required": [
+            "by",
+            "how"
+          ],
+          "properties": {
+            "by": {
+              "type": "string"
+            },
+            "how": {
+              "type": "string"
+            },
+            "date": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "gen": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cache": {
+          "type": "string",
+          "description": "Reuse this GLB (relative to the character folder) instead of running inference."
+        },
+        "seed": {
+          "type": "integer",
+          "default": 42
+        },
+        "texture_size": {
+          "type": "integer",
+          "default": 1024
+        },
+        "raster": {
+          "enum": [
+            "mtl",
+            "cr"
+          ],
+          "default": "mtl"
+        }
+      }
+    }
+  }
+}

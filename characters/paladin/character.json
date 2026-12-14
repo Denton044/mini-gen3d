@@ -1,0 +1,457 @@
+{
+ "name": "paladin",
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front-src.png",
+  "back": "refs/back.png",
+  "shape_front": "refs/front.png",
+  "shape_back": "refs/back.png"
+ },
+ "size": {
+  "height_mm": 32,
+  "base_mm": 25,
+  "base_tex": "rich",
+  "label": "pilot default: no army list has a paladin slot (plan 03)"
+ },
+ "annotations": {
+  "front_landmarks": {
+   "points": {
+    "eye_l_outer": [
+     210.0,
+     98.0
+    ],
+    "eye_l_centre": [
+     215.5,
+     97.5
+    ],
+    "eye_l_inner": [
+     225.0,
+     96.0
+    ],
+    "eye_r_inner": [
+     235.0,
+     90.0
+    ],
+    "eye_r_centre": [
+     239.5,
+     88.5
+    ],
+    "eye_r_outer": [
+     247.0,
+     86.0
+    ],
+    "nose_tip": [
+     236.0,
+     107.0
+    ],
+    "mouth_l": [
+     229.0,
+     118.0
+    ],
+    "mouth_r": [
+     247.0,
+     112.0
+    ],
+    "lower_lip": [
+     240.0,
+     117.0
+    ],
+    "chin": [
+     241.0,
+     129.0
+    ]
+   },
+   "held_out": [
+    "mouth_l",
+    "mouth_r",
+    "chin"
+   ],
+   "convention": "pixel coordinates, origin top-left, x right, y down, pixel centres at +0.5; read from a 10x nearest crop, +-1 px",
+   "notes": "image-left eye = the figure's right eye. Hairline not marked: hidden under hair strands at the temples.",
+   "verified": {
+    "by": "claude (face study 01)",
+    "how": "overlay on a 10x grid crop; held-out residuals in the camera fit",
+    "date": "2026-12-13"
+   }
+  },
+  "outlines": {
+   "face": [
+    [
+     214,
+     80
+    ],
+    [
+     224,
+     71
+    ],
+    [
+     236,
+     67
+    ],
+    [
+     248,
+     71
+    ],
+    [
+     256,
+     81
+    ],
+    [
+     259,
+     95
+    ],
+    [
+     258,
+     108
+    ],
+    [
+     256,
+     120
+    ],
+    [
+     256,
+     134
+    ],
+    [
+     254,
+     148
+    ],
+    [
+     230,
+     148
+    ],
+    [
+     227,
+     136
+    ],
+    [
+     222,
+     127
+    ],
+    [
+     216,
+     118
+    ],
+    [
+     211,
+     108
+    ],
+    [
+     209,
+     97
+    ],
+    [
+     210,
+     88
+    ]
+   ],
+   "side": [
+    [
+     [
+      188,
+      52
+     ],
+     [
+      214,
+      60
+     ],
+     [
+      212,
+      88
+     ],
+     [
+      209,
+      100
+     ],
+     [
+      212,
+      112
+     ],
+     [
+      214,
+      122
+     ],
+     [
+      196,
+      122
+     ],
+     [
+      184,
+      100
+     ]
+    ],
+    [
+     [
+      250,
+      60
+     ],
+     [
+      268,
+      68
+     ],
+     [
+      282,
+      108
+     ],
+     [
+      292,
+      142
+     ],
+     [
+      258,
+      142
+     ],
+     [
+      257,
+      124
+     ],
+     [
+      260,
+      106
+     ],
+     [
+      260,
+      88
+     ]
+    ]
+   ],
+   "exclude": [
+    [
+     [
+      158,
+      44
+     ],
+     [
+      202,
+      60
+     ],
+     [
+      208,
+      78
+     ],
+     [
+      208,
+      99
+     ],
+     [
+      158,
+      99
+     ]
+    ],
+    [
+     [
+      253,
+      12
+     ],
+     [
+      276,
+      12
+     ],
+     [
+      276,
+      60
+     ],
+     [
+      262,
+      80
+     ],
+     [
+      253,
+      70
+     ]
+    ]
+   ],
+   "jaw": [
+    [
+     214,
+     116
+    ],
+    [
+     222,
+     126
+    ],
+    [
+     230,
+     130
+    ],
+    [
+     240,
+     131
+    ],
+    [
+     248,
+     127
+    ],
+    [
+     256,
+     119
+    ]
+   ],
+   "feather_px": 4,
+   "even_strength": 0.6,
+   "even_sigma": 6,
+   "convention": "source pixels, read from a 5x grid crop, +-1 px",
+   "notes": "face includes the neck down to the collar (y 148) so the chin edge lands on skin; side = hair beside the face, ears excluded; v2: jaw polyline for the neck fill; left side polygon stops at y 122, above the sword hilt",
+   "verified": {
+    "by": "claude (face study 01, variant F)",
+    "how": "masks-overlay.png on a 5x grid; blind E vs F",
+    "date": "2026-12-13"
+   }
+  },
+  "head_rect_px": [
+   150,
+   15,
+   310,
+   200
+  ],
+  "back": {
+   "box_px": [
+    460,
+    60,
+    650,
+    360
+   ],
+   "ellipse_px": [
+    553,
+    195,
+    62,
+    135
+   ],
+   "verified": {
+    "by": "claude (face study 01, variant E)",
+    "how": "placed by eye; back fit IoU 0.796",
+    "date": "2026-12-13"
+   }
+  }
+ },
+ "derived_overrides": {
+  "fit_box_px": [
+   180,
+   40,
+   290,
+   150
+  ],
+  "face_crop_px": [
+   200,
+   78,
+   260,
+   138
+  ],
+  "face_ecc_ellipse_px": [
+   24,
+   28
+  ],
+  "face_ellipsoid": [
+   -0.03,
+   0.79,
+   0.02,
+   0.085,
+   0.1,
+   0.07
+  ],
+  "hair_ymin": 0.66,
+  "protect_face_blender": [
+   -0.055,
+   0.765,
+   0.085,
+   0.095
+  ],
+  "protect_head_blender": [
+   -0.06,
+   0.0865,
+   0.8
+  ],
+  "protect_head_r": 0.26,
+  "protect_head_zmin": 0.66,
+  "frame_head_blender": [
+   -0.03,
+   0.11,
+   0.82,
+   0.34
+  ],
+  "frame_full_blender": [
+   0,
+   0,
+   0,
+   2.1
+  ]
+ },
+ "stages": {
+  "shape": {
+   "cache": "cache/hy-mv-03/shape.glb",
+   "seed": 42
+  },
+  "paint": {
+   "cache": "cache/hy-mv-03/paint.glb",
+   "texture_size": 1024,
+   "raster": "mtl"
+  },
+  "project": {
+   "enabled": true,
+   "back": {
+    "feather": 12,
+    "nv": [
+     0.0,
+     0.25
+    ]
+   },
+   "side": {
+    "nv": [
+     0.0,
+     0.15
+    ],
+    "nv_top": [
+     0.45,
+     0.7
+    ]
+   },
+   "face": {
+    "warp": "euclidean",
+    "stretch": [
+     124,
+     1.7
+    ]
+   }
+  },
+  "head": {
+   "enabled": true,
+   "cache": "cache/head-paint/paint.glb",
+   "orient": "zflip",
+   "yaw": 0,
+   "transfer_nv": [
+    0.25,
+    0.55
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": true,
+    "thin": 0.06,
+    "front": [
+     0.35,
+     0.6
+    ],
+    "chroma": 1.0,
+    "lcompress": 0.4,
+    "smooth": 3,
+    "strand": 0.08,
+    "strand_freq": 140,
+    "lift": 9,
+    "bshift": 7,
+    "pal_pct": 70,
+    "feather3d": 0.012,
+    "pad": 4
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000,
+   "earth_step": 0.9,
+   "sink_mm": 0.2
+  }
+ }
+}

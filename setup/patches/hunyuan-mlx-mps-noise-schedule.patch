@@ -1,0 +1,42 @@
+diff --git a/hy3dgen/texgen/utils/multiview_utils.py b/hy3dgen/texgen/utils/multiview_utils.py
+index abb6321..e42c38d 100644
+--- a/hy3dgen/texgen/utils/multiview_utils.py
++++ b/hy3dgen/texgen/utils/multiview_utils.py
+@@ -23,6 +23,27 @@ from diffusers import DiffusionPipeline
+ from diffusers import DDIMScheduler, EulerAncestralDiscreteScheduler, LCMScheduler
+ 
+ 
++def _keep_scheduler_sigmas_on_device(scheduler, device):
++    """Work around a PyTorch MPS bug (seen in torch 2.11).
++
++    diffusers keeps `scheduler.sigmas` on the CPU and reads `self.sigmas[self.step_index]`,
++    a 0-dim CPU *view* with a storage offset. Mixed with MPS tensors, MPS reads storage
++    element 0 instead, so every step uses sigmas[0] (4096 for zero-SNR schedules): the
++    latents are never denoised and the multiview images decode as pure noise.
++    Keeping the sigmas on the MPS device avoids it.
++    """
++    original = scheduler.set_timesteps
++
++    def set_timesteps(*args, **kwargs):
++        result = original(*args, **kwargs)
++        sigmas = getattr(scheduler, 'sigmas', None)
++        if isinstance(sigmas, torch.Tensor):
++            scheduler.sigmas = sigmas.to(device)
++        return result
++
++    scheduler.set_timesteps = set_timesteps
++
++
+ class Multiview_Diffusion_Net():
+     def __init__(self, config) -> None:
+         self.device = config.device
+@@ -65,6 +86,9 @@ class Multiview_Diffusion_Net():
+ 
+         pipeline.set_progress_bar_config(disable=True)
+ 
++        if torch.device(self.device).type == 'mps':
++            _keep_scheduler_sigmas_on_device(pipeline.scheduler, self.device)
++
+         # Fix for Tencent's 2.1 PBR pipeline bug (expects 'gen' but model has 'albedo')
+         if hasattr(pipeline, "unet"):
+             inner_unet = getattr(pipeline.unet, "unet", pipeline.unet)
