@@ -41,9 +41,13 @@ The order is fixed. Stop at every **checkpoint** and show the user the files nam
 
 1. `uv run mg new <name>`, copy the user's images into `characters/<name>/refs/` unchanged, and record their sha256
    in `refs/SOURCES.sha256`.
-2. Look at every image. Work out which is the front and which the back, whether there is a clean cut-out on
-   transparent or white (shape generation needs one: `shape_front`, `shape_back`), and the highest-resolution
-   version for projection (`front`, `back`).
+2. Look at every image. Work out which is the front and which the back. Then
+   `uv run mg cutout <name> <image> [--as back]`: it writes `refs/front-src.png` (source resolution, original RGB +
+   cut-out alpha: projection and the camera fit read it, and the fit needs the alpha) and `refs/front.png` (1024 px,
+   centred: the shape model's input), and sets `refs` in `character.json`. An image that already has transparency
+   keeps its own alpha. Look at `runs/<name>/cutout/cutout-front.png` (figure over magenta) before going on: check
+   thin parts (weapons, crown spikes) survived and no background is left. Name the user's file anything but
+   `front.png` / `front-src.png` (the command refuses to overwrite it).
 3. Measure the face: eye-centre spacing in pixels on the `front` image. The paint model sees the figure at 512 px,
    so spacing below about 20 px there means the face will be lost and the close-up head paint is needed (it was
    13 px on the paladin).
@@ -64,7 +68,10 @@ The order is fixed. Stop at every **checkpoint** and show the user the files nam
      `held_out` (they measure the camera fit). Set `verified: false`.
    - `outlines`: `face` (skin from hairline through the neck to the collar), `side` (hair beside the face),
      `exclude` (ears, jewellery, hilts), `jaw` (a polyline, for the neck-shadow fill).
-   - `head_rect_px`: head, ears and hair down to the shoulders.
+   - `head_rect_px`: head, ears and hair down to the shoulders (crown and helm included).
+   - Closed helm or mask: mark only what is visible (often just the eye glow) and draw `face` round the faceplate.
+     When the visible points lie on one line, `derive.py` takes the face height from the `face` outline and frames
+     the head views from `head_rect_px` (its `how` says so); no overrides needed. Check the head sheet framing.
    - `back.box_px` (the figure in the back image) and `back.ellipse_px` (the rear hair) if there is a back image.
 3. `uv run mg annotate <name>` again and look at `runs/<name>/annotate/overlay-front.png` (and `-back`). Check each
    point and edge against the art. Fix and redraw, at most two rounds. Then set `verified` to
@@ -105,7 +112,8 @@ and proportions; the head close-up paint follows the model's own proportions. Co
    `comparison.png` into `scores.json` (`schemas/scores.schema.json`) before opening `comparison-key.json`.
    Acceptance: total 8/10 or more, eyes 2, integration 2, no gameplay regression.
 2. `uv run mg run <name> export`: it must end `all_pass True` (Tabletop's limits, mirrored). Judge the exported
-   GLB too: decimation must not collapse the face.
+   GLB too (`mg judge <name> --glb runs/<name>/export/latest/<name>-tabletop.glb`: frames follow the export's
+   scaling): decimation must not collapse the face.
 
 **Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
 
@@ -123,6 +131,15 @@ Tested on the paladin with its back image removed (`characters/paladin-front`, i
 - Only a back view fixes it. Without one, deliver with the back marked "invented" in the brief and the critique,
   and judge rear views for plausibility, not likeness. A back view drafted by an image model and approved by the
   user is the untried route (no local image model is set up).
+
+## Lessons from the lich-king (first character from scratch, 2026-12-14)
+
+- Painted key art with a background: `mg cutout` with `isnet-general-use` was clean round crown, sword and cape;
+  feet buried in snow give a soft bottom edge and ragged shards on the cape hem.
+- A closed helm has no skin face: projection carries only a faint glow; the head close-up paint gave a stronger,
+  more even glow (blind-ish 6 vs 5) but neither gives two clean eyes.
+- `cleanup` has only smooth and hair settings: crown spikes fused by the shape model, a thin torn cape shell and a
+  very dark paint are not cleanup problems. Report them rather than spending passes.
 
 ## Lessons from the paladin (check these, do not rediscover them)
 

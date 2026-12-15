@@ -157,5 +157,10 @@ if gameplay:  # 128 px figure height at 45 deg elevation, whole body, lit
     bpy.ops.render.render(write_still=True)
     record["cameras"]["gameplay"] = {"az": 0, "el": 45, "figure_px": 128, "ortho_scale": H * 160 / 128,
                                      "matrix_world": [list(r) for r in cam.matrix_world]}
+    if not any(math.isnan(v) for v in head[:3]):  # where the head lands, for compare.py's head crop
+        from bpy_extras.object_utils import world_to_camera_view
+        bpy.context.view_layer.update()
+        c = world_to_camera_view(sc, cam, Vector(head[:3]))
+        record["cameras"]["gameplay"]["head_px"] = [round(c.x * 160, 1), round((1 - c.y) * 160, 1)]
 json.dump(record, open(os.path.join(out_dir, "camera-map.json"), "w"), indent=1)
 print("wrote", out_dir, "head", [round(x, 4) for x in head])

@@ -79,6 +79,10 @@ def fit(char, force=False, label=None):
         raise MgError(f"{char.name}: annotations.front_landmarks missing: run mg annotate and place them")
     if lm.get("verified") is False:
         raise MgError(f"{char.name}: front_landmarks not verified: check overlay-front.png, then set verified")
+    from PIL import Image
+    if Image.open(front).mode not in ("RGBA", "LA"):
+        raise MgError(f"{char.name}: {front.name} has no alpha; the camera fit needs the figure's silhouette: "
+                      f"run mg cutout {char.name} <image>")
     pre = D.values(D.derive(char))
     back, bk = char.ref("back"), char.ann("back", {})
     cfg = {"landmarks": lm["points"], "held_out": lm.get("held_out", []), "pre": pre, "back": bk}
@@ -255,6 +259,9 @@ def cleanup(char, force=False, label=None):
                 cmd += [flag, _csv(hair[k]) if isinstance(hair[k], list) else hair[k]]
         r.sh(cmd)
         tex = r.dir / "hair" / "basecolor.png"
+    else:  # outputs must live in the run folder
+        shutil.copy(tex, r.dir / "basecolor.png")
+        tex = r.dir / "basecolor.png"
     r.sh([blender(), "-b", "--python", script("blender/mesh_smooth.py"), "--", po["paint"], r.dir / "master.glb",
           "--lambda", sm.get("lambda", 0.5), "--iter", sm.get("iter", 4), "--face", _csv(dv["face_ellipsoid"]),
           "--texture", tex])
@@ -305,7 +312,17 @@ def judge(char, glb=None, flat=False, force=False, label=None):
         glb = outputs(char.latest("cleanup"))["master"]
     glb = Path(glb).resolve()
     dv = _derived(char)
-    cfg = {"glb": str(glb), "flat": flat, "head": dv.get("frame_head_blender"), "full": dv.get("frame_full_blender")}
+    head, full = dv.get("frame_head_blender"), dv.get("frame_full_blender")
+    build = glb.parent / "build.json"
+    if build.exists():  # an export: figure scaled to mm on a base, GLB in metres; move the master's frames with it
+        t = json.load(open(build))["transform_master_to_mm"]
+        k, off, zadd = t["scale"], np.array(t["offset_before_scale"]), t["z_add_mm"]
+        hc = (np.array(head[:3]) + off) * k + [0, 0, zadd]
+        head = [round(float(v), 5) for v in list(hc / 1000) + [head[3] * k / 1000]]
+        lo, hi = mesh_bounds(glb)  # glTF, figure + base
+        cb = (lo + hi) / 2
+        full = [round(float(v), 5) for v in (cb[0], -cb[2], cb[1], max(hi - lo) * 1.05)]
+    cfg = {"glb": str(glb), "flat": flat, "head": head, "full": full}
     r = Run(char, "judge", cfg, [glb], ["judge/sheet.py", "blender/head_sheet.py", "blender/swap_texture.py",
                                         "texture/flat_texture.py"], force, label)
     if r.reused:

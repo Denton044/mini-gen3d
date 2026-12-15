@@ -45,18 +45,36 @@ def derive(char, landmarks3d=None, mesh_bounds=None):
             rx, ry = (P[:, 0].max() - P[:, 0].min()) / 2 * 1.6, (P[:, 1].max() - P[:, 1].min()) / 2 * 1.6
             rz = 0.82 * rx
             r = lambda v: round(float(v), 4)
-            put("face_ellipsoid", [r(cen[0]), r(cen[1]), r(cen[2]), r(rx), r(ry), r(rz)],
-                "landmark centroid; radii 1.6x the landmark half extent, depth 0.82 of the width")
+            how = "landmark centroid; radii 1.6x the landmark half extent, depth 0.82 of the width"
             chin_y = landmarks3d.get("chin", {}).get("xyz", [0, P[:, 1].min(), 0])[1]
+            how_chin = "chin height minus 0.6 face radius"
+            flat = _flat_face(char, landmarks3d, rx, ry)
+            if flat:  # visible landmarks on one line (closed helm, eyes only): take the height from the face outline
+                k, cy, ry2, bottom = flat
+                cen = np.array([cen[0], cy, cen[2]])
+                ry = ry2
+                chin_y = bottom
+                how = ("landmarks lie on one line (vertical extent < 0.4 of the width): centre height and ry from the "
+                       "face outline, scaled by the landmarks' 3D/2D width ratio, ry 1.25x its half height")
+                how_chin = "face outline bottom minus 0.6 face radius (chin hidden)"
+            put("face_ellipsoid", [r(cen[0]), r(cen[1]), r(cen[2]), r(rx), r(ry), r(rz)], how)
             hair_ymin = r(chin_y - 0.6 * ry)
-            put("hair_ymin", hair_ymin, "chin height minus 0.6 face radius")
+            put("hair_ymin", hair_ymin, how_chin)
             put("protect_face_blender", [r(cen[0]), r(cen[1]), r(rx), r(ry)], "face ellipse in the master's Blender x, z")
             head_c = [r(cen[0]), r(-(cen[2] - 1.6 * rz)), r(cen[1] + 0.01)]
             put("protect_head_blender", head_c, "behind the face by 1.6 face depths (Blender y = -glTF z)")
             put("protect_head_r", r(3.0 * rx), "3 face widths (reaches the ear tips on the paladin)")
             put("protect_head_zmin", hair_ymin, "same as hair_ymin")
-            put("frame_head_blender", [r(cen[0]), r(head_c[1] + 0.025), r(cen[1] + 0.03), r(3.5 * ry)],
-                "judging head views: around the head centre, 3.5 face heights wide")
+            rect = char.ann("head_rect_px")
+            if flat and rect:  # the face says little about the head here (helm, crown): frame head_rect_px instead
+                k, lc = flat[0], _lm2d_centre(char, landmarks3d)
+                put("frame_head_blender", [r(cen[0]), r(head_c[1] + 0.025),
+                                           r(P[:, 1].mean() - ((rect[1] + rect[3]) / 2 - lc[1]) * k),
+                                           r(1.05 * k * max(rect[2] - rect[0], rect[3] - rect[1]))],
+                    "judging head views: head_rect_px mapped by the landmarks' 3D/2D width ratio, 1.05x its larger side")
+            else:
+                put("frame_head_blender", [r(cen[0]), r(head_c[1] + 0.025), r(cen[1] + 0.03), r(3.5 * ry)],
+                    "judging head views: around the head centre, 3.5 face heights wide")
     if mesh_bounds is not None:
         lo, hi = np.array(mesh_bounds[0]), np.array(mesh_bounds[1])
         cb = (lo + hi) / 2
@@ -64,6 +82,35 @@ def derive(char, landmarks3d=None, mesh_bounds=None):
         put("frame_full_blender", [round(float(cb[0]), 3), round(float(-cb[2]), 3), round(float(cb[1]), 3), round(size, 3)],
             "mesh bounds centre, 1.05x the largest extent")
     return out
+
+
+def _pairs(char, landmarks3d):
+    """Landmarks visible in 2D and lifted to 3D: (names, 2D px array, 3D xyz array)."""
+    pts = visible(char.ann("front_landmarks", {}).get("points", {}))
+    names = [k for k in FACE_KEYS if k in pts and isinstance(landmarks3d.get(k), dict) and "xyz" in landmarks3d[k]]
+    return names, np.array([pts[k] for k in names], float), np.array([landmarks3d[k]["xyz"] for k in names], float)
+
+
+def _lm2d_centre(char, landmarks3d):
+    return _pairs(char, landmarks3d)[1].mean(0)
+
+
+def _flat_face(char, landmarks3d, rx, ry):
+    """When the visible landmarks lie on one line (ry < 0.4 rx), the face height must come from the 'face' outline.
+    Returns (units per px, centre y, ry, outline bottom y) in glTF units, or None. The scale is the landmarks' 3D x
+    span over their 2D x span (front camera is orthographic; roll is small)."""
+    face = (char.ann("outlines") or {}).get("face")
+    if ry >= 0.4 * rx or not face:
+        return None
+    _, p2, p3 = _pairs(char, landmarks3d)
+    span2 = p2[:, 0].max() - p2[:, 0].min()
+    if len(p2) < 2 or span2 < 1:
+        return None
+    k = (p3[:, 0].max() - p3[:, 0].min()) / span2
+    fy = np.array(face, float)[:, 1]
+    ly, cy3 = p2[:, 1].mean(), p3[:, 1].mean()
+    centre = cy3 - ((fy.min() + fy.max()) / 2 - ly) * k
+    return k, centre, (fy.max() - fy.min()) / 2 * k * 1.25, cy3 - (fy.max() - ly) * k
 
 
 def values(derived):

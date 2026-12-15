@@ -1,0 +1,170 @@
+{
+ "name": "lich-king",
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front-src.png",
+  "shape_front": "refs/front.png"
+ },
+ "size": {
+  "height_mm": 32,
+  "base_mm": 25,
+  "base_tex": "rich",
+  "label": "pilot default until the army slot is known"
+ },
+ "annotations": {
+  "front_landmarks": {
+   "points": {
+    "eye_r_outer": [
+     264.0,
+     272.0
+    ],
+    "eye_r_centre": [
+     272.0,
+     273.0
+    ],
+    "eye_r_inner": [
+     281.0,
+     275.0
+    ],
+    "eye_l_inner": [
+     298.0,
+     275.0
+    ],
+    "eye_l_centre": [
+     305.0,
+     274.0
+    ],
+    "eye_l_outer": [
+     314.0,
+     273.0
+    ],
+    "nose_tip": "hidden",
+    "mouth_l": "hidden",
+    "mouth_r": "hidden",
+    "lower_lip": "hidden",
+    "chin": "hidden"
+   },
+   "held_out": [
+    "eye_r_outer",
+    "eye_l_outer"
+   ],
+   "convention": "pixel coordinates in front-src.png (1000x1275), origin top-left, x right, y down; read from an 8x grid crop, +-1.5 px",
+   "notes": "Named by the figure's side: image-left eye = the figure's right eye (eye_r_*). The 'eyes' are two glowing blue slits in a closed helm; corners are the ends of the glow. Nose, mouth, lips and chin are inside the dark faceplate: hidden. Only six points on one near-horizontal line, so derived vertical face extents will be near zero: expect to override face_ellipsoid after the fit.",
+   "verified": {
+    "by": "claude",
+    "how": "overlay on an 8x grid, 2 rounds",
+    "date": "2026-12-14"
+   }
+  },
+  "outlines": {
+   "face": [
+    [
+     262,
+     262
+    ],
+    [
+     316,
+     262
+    ],
+    [
+     319,
+     285
+    ],
+    [
+     311,
+     305
+    ],
+    [
+     300,
+     322
+    ],
+    [
+     280,
+     324
+    ],
+    [
+     268,
+     305
+    ],
+    [
+     262,
+     285
+    ]
+   ],
+   "convention": "pixel polygon in front-src.png",
+   "notes": "'face' is the helm faceplate: brow band with the eye glow down to the bottom of the dark mask (y~324), above the pale collar band. No skin. No side hair outlined: the white hair is only a few streaks behind the helm on image right.",
+   "verified": {
+    "by": "claude",
+    "how": "overlay on an 8x grid, 2 rounds",
+    "date": "2026-12-14"
+   }
+  },
+  "head_rect_px": [
+   238,
+   125,
+   352,
+   340
+  ]
+ },
+ "stages": {
+  "shape": {
+   "seed": 42
+  },
+  "paint": {
+   "texture_size": 1024
+  },
+  "project": {
+   "enabled": true
+  },
+  "head": {
+   "enabled": true,
+   "orient": "zflip",
+   "transfer_nv": [
+    0.25,
+    0.55
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": false
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000
+  }
+ },
+ "derived_overrides": {
+  "face_ellipsoid": [
+   -0.4102,
+   0.702,
+   0.1818,
+   0.0819,
+   0.08,
+   0.0672
+  ],
+  "protect_face_blender": [
+   -0.4102,
+   0.702,
+   0.0819,
+   0.08
+  ],
+  "protect_head_blender": [
+   -0.4102,
+   -0.0744,
+   0.712
+  ],
+  "hair_ymin": 0.59,
+  "protect_head_zmin": 0.59,
+  "frame_head_blender": [
+   -0.4102,
+   -0.0494,
+   0.8,
+   0.42
+  ]
+ }
+}

@@ -44,7 +44,7 @@ def soften(m):
 
 face = poly(O["face"])
 side = np.zeros_like(face)
-for p in O["side"]:
+for p in O.get("side", []):
     side = np.maximum(side, poly(p))
 k = int(f * S)
 side[cv2.dilate(face, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))) > 0] = 0
@@ -57,7 +57,9 @@ bg = src[..., :3].astype(np.float32) * (src[..., 3:4] / 255.0)
 ov = bg.copy()
 ov[..., 1] = np.clip(ov[..., 1] + fm * 0.5, 0, 255)   # face green
 ov[..., 0] = np.clip(ov[..., 0] + sm * 0.5, 0, 255)   # side hair blue
-crop = ov[20:200, 150:310].astype(np.uint8)
+fx_, fy_ = np.array(O["face"])[:, 0], np.array(O["face"])[:, 1]
+x0_, y0_ = max(int(fx_.min()) - 40, 0), max(int(fy_.min()) - 40, 0)
+crop = ov[y0_:int(fy_.max()) + 40, x0_:int(fx_.max()) + 40].astype(np.uint8)
 cv2.imwrite(str(out / "masks-overlay.png"), cv2.resize(crop, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST))
 if "jaw" in O:
     jaw = np.array(O["jaw"], float)

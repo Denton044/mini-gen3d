@@ -35,3 +35,16 @@ def test_critique_schema():
               "verdict": "select"}, "critique", "example")
     with pytest.raises(MgError):
         validate({"stage": "cleanup"}, "critique", "example")
+
+
+def test_cutout_refuses_to_overwrite_the_users_image(tmp_path, monkeypatch):
+    from mg import cli
+    import mg.core as core
+    d = tmp_path / "characters" / "x"
+    (d / "refs").mkdir(parents=True)
+    c = dict(cli.SKELETON, name="x")
+    (d / "character.json").write_text(json.dumps(c))
+    (d / "refs" / "front.png").write_bytes(b"")
+    monkeypatch.setattr(core, "ROOT", tmp_path)
+    with pytest.raises(MgError, match="overwritten"):
+        cli.cmd_cutout(type("A", (), {"char": str(d), "image": "front.png", "as_": "front", "model": "u2net"})())

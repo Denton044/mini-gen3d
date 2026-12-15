@@ -1,6 +1,8 @@
 """mg: the mini-gen3d command line.
 
     mg new <name>                       start a character folder (refs/, brief.md, character.json skeleton)
+    mg cutout <char> <image> [--as front|back] [--model M]
+                                        cut the figure out of a reference: refs/<as>-src.png (alpha) + refs/<as>.png
     mg annotate <char> [--rect x0,y0,x1,y1] [--zoom 8] [--image front|back]
                                         gridded crops to read coordinates from, and overlays of what is annotated
     mg check <char>                     validate character.json, decisions.jsonl and every critique.json
@@ -18,7 +20,7 @@ import sys
 from pathlib import Path
 
 from . import stages as S
-from .core import ROOT, Character, MgError, py, script, validate
+from .core import ROOT, Character, MgError, hunyuan_python, py, script, validate
 
 SKELETON = {
     "name": None,
@@ -44,6 +46,27 @@ def cmd_new(a):
                                 "**Target:** \n\n**Source measurements:** \n")
     (d / "decisions.jsonl").write_text("")
     print(f"{d}\nput the reference images in refs/, then follow SKILL.md (intake)")
+
+
+def cmd_cutout(a):
+    ch = Character(a.char)
+    img = Path(a.image)
+    if not img.is_absolute():
+        img = (ch.dir / "refs" / img) if (ch.dir / "refs" / img).exists() else img.resolve()
+    if not img.exists():
+        raise MgError(f"{img} not found")
+    outs = {(ch.dir / "refs" / f"{a.as_}{s}.png").resolve() for s in ("", "-src")}
+    if img.resolve() in outs:
+        raise MgError(f"{img.name} would be overwritten: keep the user's image under another name (e.g. {a.as_}-orig.png)")
+    cmd = [hunyuan_python(), "-I", script("annotate/cutout.py"), img, ch.dir / "refs", a.as_, ch.runs / "cutout",
+           "--model", a.model]
+    subprocess.run([str(c) for c in cmd], check=True)
+    c = json.load(open(ch.path))
+    c["refs"][a.as_] = f"refs/{a.as_}-src.png"
+    c["refs"][f"shape_{a.as_}"] = f"refs/{a.as_}.png"
+    json.dump(c, open(ch.path, "w"), indent=1)
+    print(f"refs.{a.as_} = refs/{a.as_}-src.png, refs.shape_{a.as_} = refs/{a.as_}.png\n"
+          f"look at {ch.runs / 'cutout' / f'cutout-{a.as_}.png'} before going on")
 
 
 def cmd_annotate(a):
@@ -147,6 +170,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="mg", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
     p = sp.add_parser("new"); p.add_argument("name"); p.set_defaults(f=cmd_new)
+    p = sp.add_parser("cutout"); p.add_argument("char"); p.add_argument("image")
+    p.add_argument("--as", dest="as_", choices=["front", "back"], default="front")
+    p.add_argument("--model", default="isnet-general-use"); p.set_defaults(f=cmd_cutout)
     p = sp.add_parser("annotate"); p.add_argument("char"); p.add_argument("--rect"); p.add_argument("--image", default="front")
     p.add_argument("--zoom", type=int, default=8); p.add_argument("--step", type=int, default=5); p.add_argument("--label", type=int, default=10)
     p.set_defaults(f=cmd_annotate)

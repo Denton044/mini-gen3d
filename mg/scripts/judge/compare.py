@@ -47,8 +47,15 @@ for r, (name, rd) in enumerate(items):
         sheet.paste(Image.open(rd / f"{v}.png").convert("RGB").resize((T, T), Image.LANCZOS), (60 + (c + 1) * T, y))
     gp = Image.open(rd / "gameplay.png").convert("RGB")
     a = gp.convert("L").point(lambda v: 255 if v < 110 or v > 140 else 0).getbbox() or (0, 0, gp.size[0], gp.size[1])
-    cx = (a[0] + a[2]) // 2
-    head = gp.crop((cx - 16, a[1] - 2, cx + 16, a[1] + 30)).resize((T, T), Image.NEAREST)
+    hp = json.load(open(rd / "camera-map.json"))["cameras"]["gameplay"].get("head_px") \
+        if (rd / "camera-map.json").exists() else None
+    if hp:  # projected head centre (head_sheet.py); older renders fall back to the top of the silhouette
+        cx, cy = int(round(hp[0])), int(round(hp[1]))
+        box = (cx - 16, cy - 16, cx + 16, cy + 16)
+    else:
+        cx = (a[0] + a[2]) // 2
+        box = (cx - 16, a[1] - 2, cx + 16, a[1] + 30)
+    head = gp.crop(box).resize((T, T), Image.NEAREST)
     sheet.paste(head, (60 + (len(cols) + 1) * T, y))
 sheet.save(out / "comparison.png")
 json.dump({"seed": seed, "key": key}, open(out / "comparison-key.json", "w"), indent=1)
