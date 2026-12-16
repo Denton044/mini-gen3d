@@ -403,6 +403,78 @@
             },
             "transfer_nv": {
               "$ref": "#/$defs/range"
+            },
+            "views": {
+              "type": "array",
+              "description": "Extra reference views (side or three-quarter images of the same character) painted after the front close-up and blended in, in order, only on the surfaces facing each view. Each view: crop the image, paint a cut of the model from that azimuth, transfer within a sphere.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "ref",
+                  "rect",
+                  "yaw",
+                  "nv",
+                  "sphere"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "description": "Image under the character folder, with the cut-out alpha (e.g. refs/side-a-src.png from annotate/cutout.py)."
+                  },
+                  "rect": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "description": "x0,y0,x1,y1 crop of ref: the same part of the figure as the cut, seen from this view."
+                  },
+                  "cut_rect": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 4,
+                    "description": "Front-art rect for the model cut (head_cut.py); omitted = the main head_rect_px cut."
+                  },
+                  "unpink": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Clear saturated magenta pixels (magic effects) from the crop."
+                  },
+                  "yaw": {
+                    "type": "number",
+                    "description": "Azimuth of the view (degrees; +X side positive, head_sheet convention)."
+                  },
+                  "nv": {
+                    "$ref": "#/$defs/range"
+                  },
+                  "nv_az": {
+                    "type": "number",
+                    "description": "Azimuth the nv ramp is measured along (default: yaw)."
+                  },
+                  "sphere": {
+                    "type": "array",
+                    "items": {
+                      "type": "number"
+                    },
+                    "minItems": 4,
+                    "maxItems": 5,
+                    "description": "cx,cy,cz,r[,fade] in glTF units: the region the view may paint."
+                  },
+                  "cache": {
+                    "type": "string",
+                    "description": "A paint GLB for this view to reuse instead of running inference."
+                  }
+                }
+              }
             }
           }
         },

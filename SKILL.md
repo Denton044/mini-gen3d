@@ -132,6 +132,28 @@ Tested on the paladin with its back image removed (`characters/paladin-front`, i
   and judge rear views for plausibility, not likeness. A back view drafted by an image model and approved by the
   user is the untried route (no local image model is set up).
 
+## Extra views: side and three-quarter images (sorceress, 2026-12-16)
+
+`stages.head.views` paints more reference views after the front close-up and blends each in, in order, only on
+the surfaces facing it (`nv`, measured along `nv_az`, default `yaw`) and inside a `sphere` (cx,cy,cz,r[,fade] in
+glTF units). Each view crops `ref` to `rect` (the same part of the figure as the model cut, seen from that view),
+optionally cuts a smaller part of the model (`cut_rect`, front-art pixels), and paints it from `yaw` (inference,
+or `cache`). Cut the image out first: `annotate/cutout.py <image> refs side-a runs/<name>/cutout` (hunyuan python)
+writes `refs/side-a-src.png`. `unpink` clears saturated magenta (magic effects) from the crop.
+
+- Finding the yaw: `geometry/fit_view.py` fits azimuth/elevation from landmarks (front names, plus `front_extra`
+  points lifted onto the mesh, `points3d` for points found on the mesh directly, `scale` from a fit of the same
+  image). Check it on the front image first (it must give az 0). On the sorceress it worked for a near-profile
+  head (81) but not for a three-quarter head: the generated face is flat, so a turned head and a foreshortened
+  front fit equally well (see `rms_by_az`). Ears in the art were higher and longer than the mesh's. When the fit
+  cannot decide, estimate by eye and judge the result.
+- Art views are often a different pose (the sorceress's side-a head is turned further than its torso): fit and
+  paint the head and the chest as separate views.
+- Painting a side view over the whole head put hair-coloured blotches on the temple and jaw. Limited to a
+  cheek/jaw sphere (r 0.10) with `nv` 0.8-1.0 it scored blind 8 vs 7. Expect a small gain, not a fix; side renders
+  of the exact same pose (camera moved, nothing else) are the input that would allow whole-face views.
+- Hidden parts give nothing: her hands cover the chest in side-b, so that side has no chest view.
+
 ## Lessons from the lich-king (first character from scratch, 2026-12-14)
 
 - Painted key art with a background: `mg cutout` with `isnet-general-use` was clean round crown, sword and cape;

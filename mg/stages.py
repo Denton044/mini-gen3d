@@ -187,8 +187,10 @@ def head(char, force=False, label=None):
     fd = char.latest("fit")
     cfg = {"sc": sc, "rect": char.ann("head_rect_px")}
     ins = [po["paint"], base, fd / "run.json", char.ref("front")] + ([char.file(sc["cache"])] if sc.get("cache") else [])
-    scripts = ["geometry/head_cut.py", "texture/transfer_head.py"] + ([] if sc.get("cache") else ["hunyuan/paint_variant.py"])
-    r = Run(char, "head", cfg, ins, scripts, force, label)
+    vins = [char.file(v["ref"]) for v in sc.get("views", [])] + [char.file(v["cache"]) for v in sc.get("views", []) if v.get("cache")]
+    scripts = ["geometry/head_cut.py", "texture/transfer_head.py"] + ([] if sc.get("cache") and all(
+        v.get("cache") for v in sc.get("views", [])) else ["hunyuan/paint_variant.py"])
+    r = Run(char, "head", cfg, ins + vins, scripts, force, label)
     if r.reused:
         return r
     cut = _head_cut(char, r, po["paint"], fd / "fit-front")
@@ -214,8 +216,43 @@ def head(char, force=False, label=None):
         cmd += ["--nv-az", sc["yaw"]]
     r.sh(cmd)
     outs.update({"basecolor": r.dir / "transfer" / "basecolor.png", "head_paint": hp / "paint.glb"})
+    tex = outs["basecolor"]
+    for v in sc.get("views", []):
+        tex = _head_view(char, r, v, po["paint"], fd / "fit-front", cut, tex)
+    outs["basecolor"] = tex
     r.finish(outs)
     return r
+
+
+def _head_view(char, r, v, pnt, ff, cut, base):
+    """One extra reference view: crop, paint a model cut from v["yaw"], blend in on the surfaces facing it."""
+    d = r.dir / "views" / v["name"]
+    d.mkdir(parents=True, exist_ok=True)
+    from PIL import Image
+    im = np.array(Image.open(char.file(v["ref"])).convert("RGBA").crop(tuple(int(x) for x in v["rect"]))).astype(np.float32)
+    if v.get("unpink"):
+        rgb = im[..., :3] / 255
+        mx, mn = rgb.max(-1), rgb.min(-1)
+        sat = (mx - mn) / np.maximum(mx, 1e-6)
+        pink = (rgb[..., 0] > rgb[..., 1] + 0.15) & (rgb[..., 2] > rgb[..., 1] + 0.15) & (sat > 0.3) & (mx > 0.45)
+        im[pink, 3] = 0
+    ref = d / "ref.png"
+    Image.fromarray(im.astype(np.uint8)).save(ref)
+    vcut = cut
+    if v.get("cut_rect"):
+        vcut = d / "cut"
+        r.sh([py(), script("geometry/head_cut.py"), pnt, char.ref("front"), ff, vcut, "--rect", _csv(v["cut_rect"])])
+    hp = d / "paint"
+    if v.get("cache"):
+        hp.mkdir(exist_ok=True)
+        shutil.copy(char.file(v["cache"]), hp / "paint.glb")
+    else:
+        r.sh([hunyuan_python(), script("hunyuan/paint_variant.py"), hp, "--shape", vcut / "head.glb", "--front", ref,
+              "--orient", char.stage_cfg("head").get("orient", "zflip"), "--yaw", v["yaw"]], heavy=True)
+    r.sh([py(), script("texture/transfer_head.py"), pnt, base, hp / "paint.glb", vcut / "head-cut.json",
+          vcut / "head_face_index.npy", d / "transfer", "--nv", _csv(v["nv"]), "--nv-az", v.get("nv_az", v["yaw"]),
+          "--sphere", _csv(v["sphere"])])
+    return d / "transfer" / "basecolor.png"
 
 
 # ---------------------------------------------------------------- cleanup

@@ -1,0 +1,466 @@
+{
+ "name": "sorceress",
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front-src.png",
+  "shape_front": "refs/front.png",
+  "back": "refs/back-src.png",
+  "shape_back": "refs/back.png"
+ },
+ "size": {
+  "height_mm": 28,
+  "base_mm": 32,
+  "base_tex": "rich",
+  "label": "proposed: blood-elves army scale (spear-a 27.8 mm on 32 mm); unconfirmed"
+ },
+ "annotations": {
+  "front_landmarks": {
+   "points": {
+    "eye_r_outer": [
+     315.5,
+     89.5
+    ],
+    "eye_r_centre": [
+     324.0,
+     93.0
+    ],
+    "eye_r_inner": [
+     332.0,
+     94.5
+    ],
+    "eye_l_inner": [
+     345.0,
+     95.0
+    ],
+    "eye_l_centre": [
+     352.0,
+     95.5
+    ],
+    "eye_l_outer": [
+     362.0,
+     93.0
+    ],
+    "nose_tip": [
+     340.0,
+     107.5
+    ],
+    "mouth_r": [
+     325.5,
+     121.0
+    ],
+    "mouth_l": [
+     346.0,
+     120.0
+    ],
+    "lower_lip": [
+     336.0,
+     132.5
+    ],
+    "chin": [
+     336.0,
+     141.0
+    ]
+   },
+   "held_out": [
+    "mouth_l",
+    "mouth_r",
+    "chin"
+   ],
+   "convention": "pixel coordinates in refs/front-src.png, origin top-left, x right, y down; read from an 8x grid crop, +-1 px",
+   "notes": "Named by the figure's side: image-left eye = the figure's right eye (eye_r_*). Mouth wide open (snarl): corners are the ends of the open lips, lower_lip is the lower lip's bottom edge; held out because an open mouth is a poor fit target. Head tilted: chin sits left of the nose.",
+   "verified": {
+    "by": "claude",
+    "how": "overlay on an 8x grid (overlay-front.png, overlay-back.png), round 1",
+    "date": "2026-12-15"
+   }
+  },
+  "outlines": {
+   "face": [
+    [
+     320,
+     75
+    ],
+    [
+     330,
+     66
+    ],
+    [
+     342.5,
+     66
+    ],
+    [
+     359,
+     72.5
+    ],
+    [
+     364,
+     87.5
+    ],
+    [
+     365,
+     106
+    ],
+    [
+     362.5,
+     122.5
+    ],
+    [
+     357.5,
+     135
+    ],
+    [
+     361,
+     150
+    ],
+    [
+     367.5,
+     157.5
+    ],
+    [
+     315,
+     157.5
+    ],
+    [
+     319,
+     144
+    ],
+    [
+     314,
+     129
+    ],
+    [
+     310.5,
+     112.5
+    ],
+    [
+     311,
+     95
+    ],
+    [
+     315,
+     84
+    ]
+   ],
+   "side": [
+    [
+     [
+      300,
+      68
+     ],
+     [
+      315,
+      70
+     ],
+     [
+      310,
+      95
+     ],
+     [
+      311,
+      113
+     ],
+     [
+      314,
+      130
+     ],
+     [
+      318,
+      145
+     ],
+     [
+      312,
+      158
+     ],
+     [
+      296,
+      158
+     ],
+     [
+      298,
+      100
+     ]
+    ],
+    [
+     [
+      360,
+      66
+     ],
+     [
+      372,
+      80
+     ],
+     [
+      372,
+      110
+     ],
+     [
+      378,
+      140
+     ],
+     [
+      386,
+      158
+     ],
+     [
+      368,
+      158
+     ],
+     [
+      362,
+      140
+     ],
+     [
+      365,
+      106
+     ],
+     [
+      364,
+      88
+     ]
+    ]
+   ],
+   "exclude": [
+    [
+     [
+      368,
+      80
+     ],
+     [
+      393,
+      75
+     ],
+     [
+      390,
+      82
+     ],
+     [
+      372,
+      95
+     ],
+     [
+      366,
+      92
+     ]
+    ],
+    [
+     [
+      278,
+      72
+     ],
+     [
+      300,
+      78
+     ],
+     [
+      304,
+      100
+     ],
+     [
+      296,
+      104
+     ],
+     [
+      286,
+      88
+     ]
+    ]
+   ],
+   "jaw": [
+    [
+     314,
+     128
+    ],
+    [
+     322,
+     137
+    ],
+    [
+     330,
+     141
+    ],
+    [
+     338,
+     142
+    ],
+    [
+     348,
+     140
+    ],
+    [
+     357,
+     135
+    ],
+    [
+     362,
+     124
+    ]
+   ],
+   "convention": "source pixels, read from an 8x grid crop, +-1 px",
+   "notes": "face includes the neck under the choker down to the collar (y 157); side = black hair beside the face; ears excluded",
+   "verified": {
+    "by": "claude",
+    "how": "overlay on an 8x grid (overlay-front.png, overlay-back.png), round 1",
+    "date": "2026-12-15"
+   }
+  },
+  "head_rect_px": [
+   258,
+   40,
+   415,
+   245
+  ],
+  "back": {
+   "box_px": [
+    92,
+    35,
+    546,
+    813
+   ],
+   "ellipse_px": [
+    305,
+    150,
+    55,
+    95
+   ],
+   "verified": {
+    "by": "claude",
+    "how": "placed by eye on overlay-back.png",
+    "date": "2026-12-15"
+   }
+  }
+ },
+ "stages": {
+  "shape": {
+   "seed": 42
+  },
+  "paint": {
+   "texture_size": 1024
+  },
+  "project": {
+   "enabled": true
+  },
+  "head": {
+   "enabled": true,
+   "orient": "zflip",
+   "transfer_nv": [
+    0.1,
+    0.4
+   ],
+   "cache": "../../runs/sorceress/head/002-chest-c38a160881/paint-head/paint.glb",
+   "views": [
+    {
+     "name": "side-b-head",
+     "ref": "refs/side-b-src.png",
+     "rect": [
+      160,
+      25,
+      300,
+      150
+     ],
+     "cut_rect": [
+      276,
+      40,
+      396,
+      160
+     ],
+     "unpink": true,
+     "yaw": 80,
+     "nv": [
+      0.8,
+      1.0
+     ],
+     "sphere": [
+      0.0,
+      0.7,
+      0.05,
+      0.1,
+      0.03
+     ],
+     "cache": "../../runs/sorceress/sides/paint-b-head/paint.glb"
+    },
+    {
+     "name": "side-a-head",
+     "ref": "refs/side-a-src.png",
+     "rect": [
+      215,
+      25,
+      335,
+      175
+     ],
+     "cut_rect": [
+      276,
+      40,
+      396,
+      160
+     ],
+     "unpink": true,
+     "yaw": -60,
+     "nv": [
+      0.8,
+      1.0
+     ],
+     "sphere": [
+      0.0,
+      0.7,
+      0.05,
+      0.1,
+      0.03
+     ],
+     "cache": "../../runs/sorceress/sides/paint-a-head/paint.glb"
+    },
+    {
+     "name": "side-a-chest",
+     "ref": "refs/side-a-src.png",
+     "rect": [
+      165,
+      25,
+      360,
+      275
+     ],
+     "yaw": -23,
+     "nv": [
+      0.35,
+      0.75
+     ],
+     "nv_az": -70,
+     "sphere": [
+      -0.09,
+      0.47,
+      0.05,
+      0.17,
+      0.04
+     ],
+     "cache": "../../runs/sorceress/sides/paint-a-chest/paint.glb"
+    }
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": true,
+    "thin": 0.06,
+    "front": [
+     0.35,
+     0.6
+    ],
+    "chroma": 1.0,
+    "lcompress": 0.4,
+    "smooth": 3,
+    "strand": 0.08,
+    "strand_freq": 140,
+    "lift": 0,
+    "bshift": 0,
+    "pal_pct": 30,
+    "feather3d": 0.012,
+    "pad": 4
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000
+  }
+ }
+}

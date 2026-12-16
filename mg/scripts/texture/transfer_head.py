@@ -2,6 +2,7 @@
 
     python transfer_head.py <full.glb> <base.png> <head_paint.glb> <head-cut.json> <head_face_index.npy>
         <out_dir> [--protect w1.png,w2.png] [--protect-gain 1.0] [--fade 0.04] [--nv lo,hi] [--nv-az DEG]
+        [--sphere cx,cy,cz,r[,fade]]
 
 For every texel of a head triangle (rasterized in UV space with barycentrics): weight = fade from the cut edges
 (linear over --fade model units inside the cut rectangle: x limits and the bottom plane) x (1 - protect), where
@@ -23,6 +24,7 @@ ap.add_argument("--protect", default="")
 ap.add_argument("--protect-gain", type=float, default=1.0)
 ap.add_argument("--fade", type=float, default=0.04)
 ap.add_argument("--nv", help="lo,hi: also weight by smoothstep of the triangle normal's +Z (front) component; the head run's back and sides are unusable")
+ap.add_argument("--sphere", help="cx,cy,cz,r[,fade]: also weight by distance from this point (1 inside r - fade, 0 at r): limits a side view's paint to the head or the chest")
 ap.add_argument("--nv-az", type=float, default=0.0, help="--nv measures the normal along the camera at this head_sheet azimuth (0 = front +Z, -45 = l34, 45 = r34) instead of +Z")
 a = ap.parse_args()
 out = Path(a.out)
@@ -48,6 +50,9 @@ prot = np.clip(prot * a.protect_gain, 0, 1)
 wmap = np.zeros((TH, TW), np.float32)
 FN = full.face_normals
 NV = [float(x) for x in a.nv.split(",")] if a.nv else None
+SPH = [float(x) for x in a.sphere.split(",")] if a.sphere else None
+if SPH and len(SPH) == 4:
+    SPH.append(0.03)
 DIR = np.array([np.sin(np.radians(a.nv_az)), 0.0, np.cos(np.radians(a.nv_az))])
 for t in idx:
     tuv = UV[F[t]] * [TW, TH]
@@ -73,6 +78,9 @@ for t in idx:
     P = L @ V[F[t]]
     d = np.minimum.reduce([P[:, 0] - cut["x"][0], cut["x"][1] - P[:, 0], P[:, 1] - cut["y_min"]])
     w = np.clip(d / a.fade, 0, 1)
+    if SPH:
+        dist = np.linalg.norm(P - SPH[:3], axis=1)
+        w = w * np.clip((SPH[3] - dist) / SPH[4], 0, 1)
     if NV:
         q = np.clip((FN[t] @ DIR - NV[0]) / (NV[1] - NV[0]), 0, 1)
         w = w * q * q * (3 - 2 * q)
@@ -86,6 +94,6 @@ o = srgb(lin(base) * (1 - w[..., None]) + lin(htex) * w[..., None])
 cv2.imwrite(str(out / "basecolor.png"), cv2.cvtColor((np.clip(o, 0, 1) * 255 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR))
 cv2.imwrite(str(out / "weight.png"), (w * 255).astype(np.uint8))
 run = {"full": a.full, "base": a.base, "head": a.head, "protect": a.protect, "protect_gain": a.protect_gain,
-       "fade_units": a.fade, "nv": NV, "nv_az": a.nv_az, "texels_any": int((w > 0).sum()), "texels_full": int((w > 0.99).sum())}
+       "fade_units": a.fade, "nv": NV, "nv_az": a.nv_az, "sphere": SPH, "texels_any": int((w > 0).sum()), "texels_full": int((w > 0.99).sum())}
 json.dump(run, open(out / "run.json", "w"), indent=1)
 print(json.dumps(run))
