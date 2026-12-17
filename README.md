@@ -30,6 +30,7 @@ uv run mg check <name>
 uv run mg run <name> all                     # or one stage: shape paint fit project head cleanup export
 uv run mg judge <name> [--glb file] [--flat] [--label pass-3]
 uv run mg compare <name> a=<judge run> b=<judge run>
+uv run mg turntable <name> [step]            # rebuild from a recording of the model turning
 uv run mg status <name>
 ```
 
@@ -38,6 +39,10 @@ The paladin rebuilds from its cache in about 90 seconds:
 ```sh
 uv run mg run paladin all
 ```
+
+A character can also be rebuilt from a screen recording of its reference model turning: see "Turntable" in `SKILL.md`.
+It needs the Hunyuan environment for every step, not only for inference, and three.js for the comparison page
+(`MG_THREE`, default `~/personal/tabletop/web/node_modules/three`). Recordings and models stay in `runs/`, outside git.
 
 ## Tests
 

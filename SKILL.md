@@ -1,6 +1,6 @@
 ---
 name: mini-gen3d
-description: Use when the user gives reference images of a character (front, ideally back) and wants a textured digital miniature (GLB) for Tabletop. The LLM writes the brief and the character config, places the annotations, judges every pass from fixed renders, and stops at the user's checkpoints; the mg commands do the 3D work.
+description: Use when the user gives reference images of a character (front, ideally back), or a screen recording of a model turning, and wants a textured digital miniature (GLB) for Tabletop. The LLM writes the brief and the character config, places the annotations, judges every pass from fixed renders, and stops at the user's checkpoints; the mg commands do the 3D work.
 ---
 
 # Reference images to a digital miniature
@@ -132,6 +132,59 @@ Tested on the paladin with its back image removed (`characters/paladin-front`, i
   and judge rear views for plausibility, not likeness. A back view drafted by an image model and approved by the
   user is the untried route (no local image model is set up).
 
+## Turntable: rebuilding from a recording
+
+When the user has a screen recording of the reference model turning through at least one full turn, use it: every
+side is real, nothing is invented. The route is `mg turntable <name>` with `characters/<name>/turntable.json`
+(`schemas/turntable.schema.json` explains the fields). Worked example: `characters/paladin/turntable.json`.
+
+The character needs `character.json` as well (its `size` sets height and base). Keep the recording out of git, under
+`runs/<name>/`, and put its sha256 in the config.
+
+Figure coordinates in the config: y up, the figure faces +z, x towards the image right in the front frame, the whole
+figure about 2 units tall. Steps write to `runs/<name>/tt/data/`, logs to `tt/steps/`. Finished steps are skipped, so
+an interrupted build resumes: rerun the same command. `--status` lists what is done.
+
+1. **Masks and camera.** Set `video`, `frames` (a little more than one turn), `camera.turn_frames` (count it roughly)
+   and `centre_y` (half the frame height). Run `mg turntable <name> --until camera`.
+   - `masks.jpg`: thin parts (chains, ears, sword tip) must be inside the outline, the floor shadow outside.
+   - The log prints which frames match one turn apart. Fix `turn_frames` if the match sits at the end of its range.
+   - `fronts.jpg`: read `front_deg` off the frame where the torso faces the camera.
+2. **Hull and views.** `--until views`. A hull IoU under about 0.93 means the camera or the masks are wrong: stop
+   there, nothing later repairs it. Look at `v4/sheet.jpg` and `bust4/sheet.jpg`. Check the order (front, left, back,
+   right) and that nothing is cut off.
+3. **Shape models (heavy).** `--until bust`: two runs of about 16 minutes, 14 GB each, one at a time. Tell the user
+   before starting, and check free memory first (Docker may hold a lot; never stop the user's containers).
+   The belt-up `bust` run is what gives a real face. A head-only run tore the nose and lips.
+4. **Fit and merge.** `--until merge`. Look at `solid.ply` in clay, not in colour, from all sides. Body and bust IoU
+   should be about 0.94. Then set the character's own values:
+   - `merge.seam`: where the bust takes over, normally chest height; `torso` softens it across the chest.
+   - `merge.keep_body`: regions above the seam that must stay with the body (long hair behind, a held book).
+   - `merge.hull_parts`: thin hanging parts (chains), taken from the hull. Read their x and z off `hull.ply`.
+   - `merge.level` and `floor_y`: feet on one floor.
+5. **Low-poly, texture, export.** Set `lowpoly.face.centre` and `export.eyes_px` (eye pixels in the front frame), then
+   run without `--until`. `texcheck.jpg` shows footage above, model below. The export run holds the GLB, `sheet.jpg`
+   and `compare.html` (recording, old model, new model turning together).
+
+**Checkpoint:** the user approves from `compare.html` before the GLB is delivered.
+
+`--runs runs/<trial>` builds in another folder; `--shapes DIR` takes `shape.glb` and `bust.glb` from an earlier run
+instead of running the models. An export becomes `latest`: build trials of a delivered character with `--runs`.
+
+Lessons (sorceress and paladin, 2026-12-16):
+
+- `centre_y` cannot be solved from the tracks; left free, the camera drifts.
+- The loop never closes exactly. The angles are stretched evenly; forcing closure inside the solve made a kink (hull
+  IoU 0.88 against 0.95).
+- A free warp fits the outline better (0.952 against 0.941) and crushes the face and book. Keep the stiff fit.
+- Judge shape in clay. Good texture hides bad geometry.
+- Estimate the face centre from the eye pixels, not from the middle of the head: the fringe pulls it off.
+- Old art does not line up with the recording's pose: take texture from the frames only.
+- `export.centre: "torso"` (the default) puts the body over the base centre; the midpoint of the feet looks off-centre
+  in a wide stance.
+- Parts the recording's frame cuts off (hems, soles) are filled in. Tell the user which.
+- The scripts are for a grey or dark plain background and a camera that only orbits.
+
 ## Extra views: side and three-quarter images (sorceress, 2026-12-16)
 
 `stages.head.views` paints more reference views after the front close-up and blends each in, in order, only on
@@ -179,6 +232,7 @@ writes `refs/side-a-src.png`. `unpink` clears saturated magenta (magic effects) 
 | File | Who writes it |
 |---|---|
 | `characters/<name>/refs/*` | the user (copied unchanged) |
-| `characters/<name>/brief.md`, `character.json`, `decisions.jsonl` | you |
+| `characters/<name>/brief.md`, `character.json`, `turntable.json`, `decisions.jsonl` | you |
 | `runs/<name>/<stage>/<NNN>-<key>/` | mg (run.json: config, input and output hashes, timings) |
+| `runs/<name>/tt/` | mg turntable |
 | `runs/<name>/judge/*/critique.json`, `runs/<name>/compare/*/scores.json` | you |

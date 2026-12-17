@@ -11,6 +11,8 @@
                                         fixed render sheet (+ critique template) for the latest cleanup or any GLB
     mg compare <char> name=<judge run> [name=<judge run> ...] [--seed 7]
                                         blind sheet: shuffled letters, key in comparison-key.json (open after scoring)
+    mg turntable <char> [step] [--until S] [--force] [--status]
+                                        rebuild from a recording of the model turning (characters/<char>/turntable.json)
     mg status <char>                    latest run of every stage, verified flags, open decisions
 """
 import argparse
@@ -20,6 +22,7 @@ import sys
 from pathlib import Path
 
 from . import stages as S
+from . import turntable as T
 from .core import ROOT, Character, MgError, hunyuan_python, py, script, validate
 
 SKELETON = {
@@ -147,6 +150,15 @@ def cmd_compare(a):
     print(f"score {out / 'comparison.png'} into {out / 'scores.json'} (schemas/scores.schema.json) before opening the key")
 
 
+def cmd_turntable(a):
+    ch = Character(a.char)
+    if a.runs:
+        ch.runs = Path(a.runs).resolve()
+    if a.status:
+        return T.status(ch)
+    T.run(ch, only=a.step, until=a.until, force=a.force, shapes=a.shapes, label=a.label, say=lambda m: print(m, flush=True))
+
+
 def cmd_status(a):
     ch = Character(a.char)
     for st in S.ORDER + ["judge"]:
@@ -184,6 +196,11 @@ def main(argv=None):
     p.add_argument("--force", action="store_true"); p.add_argument("--label"); p.set_defaults(f=cmd_judge)
     p = sp.add_parser("compare"); p.add_argument("char"); p.add_argument("items", nargs="+"); p.add_argument("--seed", type=int, default=7)
     p.set_defaults(f=cmd_compare)
+    p = sp.add_parser("turntable"); p.add_argument("char"); p.add_argument("step", nargs="?", choices=T.ORDER)
+    p.add_argument("--until", choices=T.ORDER); p.add_argument("--force", action="store_true"); p.add_argument("--status", action="store_true")
+    p.add_argument("--runs", help="build in this folder instead of runs/<char> (trials)"); p.add_argument("--label")
+    p.add_argument("--shapes", help="folder with shape.glb and bust.glb from an earlier run: skips inference")
+    p.set_defaults(f=cmd_turntable)
     p = sp.add_parser("status"); p.add_argument("char"); p.set_defaults(f=cmd_status)
     a = ap.parse_args(argv)
     try:

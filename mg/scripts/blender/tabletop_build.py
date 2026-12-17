@@ -2,7 +2,7 @@
 
     Blender --background --python tabletop_build.py -- <master.glb> <export_dir>
         [--height-mm 32] [--base-mm 25] [--target 39500] [--max 40000] [--earth-step 0.9] [--sink-mm 0.2]
-        [--base-tex plain|rich] [--name paladin] [--face x,z,rx,rz] [--head x,y,z] [--head-r 0.26] [--head-zmin 0.66]
+        [--base-tex plain|rich] [--centre feet|torso] [--name paladin] [--face x,z,rx,rz] [--head x,y,z] [--head-r 0.26] [--head-zmin 0.66]
 
 Character values (all in the master's Blender frame, Z up, figure faces -Y; mg derives them from the landmarks,
 the defaults are the paladin's): --name prefixes every output and object; --face is the face ellipse (x, z centre
@@ -12,7 +12,8 @@ protection and --head-zmin the height below which nothing is head.
 1. Imports the master, welds coincident vertices (lossless: UVs stay per loop, so seams survive) and saves
    <name>-master.blend, packed, untouched otherwise.
 2. On a duplicate: scales feet-to-crown to --height-mm, soles on the base top (z = 4 mm, base.py's G), the midpoint of
-   the two foot clusters on the base centre. Mesh is one connected part: no debris removed.
+   the two foot clusters on the base centre (--centre torso: the torso, as far as the feet stay on the base).
+   Mesh is one connected part: no debris removed.
 3. Vertex group "protect" (1 = keep; Decimate with invert_vertex_group, verified by decimate_weight_test.py): the face
    (eyes, lids, lips, jaw) at 1.0, the rest of the head with ears and hairline at 0.5, falling off to 0 below the neck.
 4. A 25 mm round base from basekit.py (copied from army-miniatures blender/pipeline/base.py) (rim() and earth(), levelled under the footprints),
@@ -48,6 +49,8 @@ HEAD_C = _f("--head", "-0.06,0.0865,0.80")
 HEAD_R = opt("--head-r", 0.26)
 HEAD_ZMIN = opt("--head-zmin", 0.66)
 SINK = opt("--sink-mm", 0.2)  # soles this far below the earth top: the coarse earth dips up to 0.35 mm under them
+CENTRE = opt("--centre", "feet")
+assert CENTRE in ("feet", "torso"), CENTRE
 outd.mkdir(parents=True, exist_ok=True)
 t0 = time.time()
 log = {"master": master, "height_mm": HEIGHT, "base_mm": BASE, "target_tris": TARGET, "max_tris": MAX,
@@ -94,6 +97,15 @@ cut = xs[np.argmax(np.diff(xs))] + 1e-6
 feet = [low[low[:, 0] <= cut], low[low[:, 0] > cut]]
 centres = [f[:, :2].mean(0) for f in feet]
 mid = (centres[0] + centres[1]) / 2
+if CENTRE == "torso":  # wide stances: torso (45 to 75 % of the height; the median ignores arms) over the base centre,
+    body = co[(co[:, 2] > zmin + 0.45 * (zmax - zmin)) & (co[:, 2] < zmin + 0.75 * (zmax - zmin))]
+    torso, soles = np.median(body[:, :2], axis=0), co[co[:, 2] < zmin + 0.5 / k][:, :2]
+    for back in np.linspace(0, 1, 201):  # moved back towards the feet only until every sole is on the flat top
+        mid = torso * (1 - back) + back * (centres[0] + centres[1]) / 2
+        reach = float(np.linalg.norm((soles - mid) * k, axis=1).max())
+        if reach <= BASE / 2 - 0.75:
+            break
+    log["centring"] = {"torso_offset_mm": ((torso - mid) * k).round(2).tolist(), "foot_max_radius_mm": round(reach, 2)}
 G = 4.0
 off = np.array([-mid[0], -mid[1], -zmin])
 mw = np.array([[k, 0, 0, off[0] * k], [0, k, 0, off[1] * k], [0, 0, k, off[2] * k + G - SINK], [0, 0, 0, 1]])
