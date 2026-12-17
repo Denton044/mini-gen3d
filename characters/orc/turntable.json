@@ -1,0 +1,211 @@
+{
+ "video": "runs/orc/turntable/data/turn.mov",
+ "video_sha256": "86edb670d07c69b6ea7f6dfcfb6f5f98e86f06c2a586ecdfc401eaab1027cb1e",
+ "notes": "Screen recording 648x604, 57.1 fps, 541 frames, about 1.13 turns (frame 5 matches frame 481). Orc warrior with two axes on a sculpted rock base; the whole base is in frame. A mouse cursor crosses the figure in some frames. The recording's base is cut off at the feet (user chose the pipeline base, 2026-12-16).",
+ "frames": {
+  "first": 5,
+  "last": 515,
+  "step": 3,
+  "top": 10,
+  "side": 8,
+  "bottom": 596
+ },
+ "camera": {
+  "turn_frames": 476,
+  "centre_y": 302,
+  "spin": "auto",
+  "front_deg": 120,
+  "start": {
+   "f": 1200,
+   "elev": 0.15,
+   "cx": 262
+  }
+ },
+ "crop": [
+  4,
+  0,
+  640,
+  592
+ ],
+ "hull": {
+  "box": [
+   [
+    -0.85,
+    -0.95,
+    -0.85
+   ],
+   [
+    0.85,
+    0.82,
+    0.85
+   ]
+  ],
+  "h": 0.0045
+ },
+ "shape": {
+  "seed": 42,
+  "octree": 256
+ },
+ "bust": {
+  "seed": 42,
+  "octree": 256,
+  "view_cut_y": 0.2,
+  "view_half_x": 0.32
+ },
+ "fit": {
+  "reg": 0.5,
+  "iters": 1800,
+  "bust_from_y": 0.22
+ },
+ "merge": {
+  "box": [
+   [
+    -0.84,
+    -0.6,
+    -0.34
+   ],
+   [
+    0.84,
+    0.74,
+    0.46
+   ]
+  ],
+  "h": 0.003,
+  "floor_y": -0.585,
+  "seam": {
+   "y": 0.33,
+   "width": 0.04
+  },
+  "keep_body": {
+   "right axe and pauldron edge": [
+    [
+     1,
+     0,
+     0,
+     -0.28,
+     0.03
+    ]
+   ],
+   "left axe and pauldron edge": [
+    [
+     -1,
+     0,
+     0,
+     -0.28,
+     0.03
+    ]
+   ]
+  },
+  "feet": {
+   "below": -0.46,
+   "keep": [
+    [
+     -0.35,
+     -0.03,
+     0.15,
+     0.21
+    ],
+    [
+     0.465,
+     0.01,
+     0.14,
+     0.22
+    ]
+   ],
+   "ref": -0.5
+  }
+ },
+ "lowpoly": {
+  "figure_tris": 35350,
+  "texture": 2048,
+  "face": {
+   "centre": [
+    0.063,
+    0.48,
+    0.12
+   ],
+   "r": 0.11,
+   "weight": 1.0
+  },
+  "rest_weight": 0.25,
+  "weights": [
+   {
+    "what": "head, topknot, ears",
+    "weight": 0.42,
+    "min": [
+     -0.2,
+     0.33,
+     null
+    ],
+    "max": [
+     0.3,
+     null,
+     null
+    ]
+   },
+   {
+    "what": "chest, pauldrons",
+    "weight": 0.36,
+    "min": [
+     null,
+     0.1,
+     null
+    ],
+    "max": [
+     null,
+     0.36,
+     null
+    ]
+   },
+   {
+    "what": "right axe",
+    "weight": 0.4,
+    "min": [
+     0.35,
+     null,
+     null
+    ],
+    "max": [
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "what": "left axe",
+    "weight": 0.4,
+    "min": [
+     null,
+     null,
+     null
+    ],
+    "max": [
+     -0.35,
+     null,
+     null
+    ]
+   }
+  ]
+ },
+ "texture": {
+  "gain": 1.3,
+  "gamma": 0.8,
+  "face_r": 0.1,
+  "face_view_deg": 14
+ },
+ "export": {
+  "eyes_px": {
+   "eye_l_centre": [
+    274.5,
+    161.5
+   ],
+   "eye_r_centre": [
+    294.0,
+    161.5
+   ]
+  },
+  "centre": "torso",
+  "head_r": 0.2,
+  "head_zmin": 0.36
+ }
+}

@@ -185,6 +185,20 @@ Lessons (sorceress and paladin, 2026-12-16):
 - Parts the recording's frame cuts off (hems, soles) are filled in. Tell the user which.
 - The scripts are for a grey or dark plain background and a camera that only orbits.
 
+Lessons (orc, 2026-12-17: two axes held wide, scenic base in frame):
+
+- A sculpted base in the footage drags the hull IoU down (its dark rim drops out of the side masks). Judge the
+  hull above the base before blaming the camera: the orc scored 0.76 whole and 0.958 above the base.
+- Wide props make the belt-up `bust` views as wide as the whole figure, so the face gains nothing. Set
+  `bust.view_half_x` (figure units around the axis) to keep head and shoulders; the bust fit then keeps the body's
+  geometry outside that box, and `merge.keep_body` planes keep the props (|x| beyond the box) with the body.
+- `merge.feet` removes a scenic base: below `below` only the boot footprint ellipses stay; below `ref` each boot
+  is its own outline at `ref` extruded down (base flanges go, gouges fill). Read the ellipses off horizontal
+  sections of `body.ply`, at the ankle and just above the base.
+- Settings copied from the paladin are in figure units: a figure that is smaller in frame (the orc was 1.3 units
+  tall, the paladin 2.1) needs the face, head and weight regions scaled down.
+- Check `foot_max_radius_mm` in `build.json`: a wide stance can overhang the base (the orc moved to 32 mm).
+
 ## Extra views: side and three-quarter images (sorceress, 2026-12-16)
 
 `stages.head.views` paints more reference views after the front close-up and blends each in, in order, only on

@@ -59,6 +59,20 @@ for a in range(0, n[0], 40):
         s = np.where(ins, np.minimum(closed, hv) - .0008, s)
     S[a:a + 40] = s
 S = np.maximum(S, floor - y)
+if "feet" in mc:                                              # a scenic base in the footage: below the ankles keep the boots only
+    ft = mc["feet"]
+    out = np.full((S.shape[0], S.shape[2]), 1., np.float32)
+    for cx_, cz_, rx, rz in ft["keep"]:
+        e = (np.sqrt(((x[:, 0, :] - cx_) / rx) ** 2 + ((z[:, 0, :] - cz_) / rz) ** 2) - 1) * min(rx, rz)
+        out = np.minimum(out, e)
+    below = y[0, :, 0] < ft["below"]
+    S[:, below, :] = np.maximum(S[:, below, :], out[:, None, :])
+    if "ref" in ft:                                           # under the ankles: the boot's own outline at ref, extruded down,
+        yy = y[0, :, 0]                                       # joined with the sculpt close to it (base flanges go, gouges fill)
+        sec = np.maximum(S[:, int(np.argmin(abs(yy - ft["ref"]))), :], out)
+        under = yy < ft["ref"]
+        S[:, under, :] = np.minimum(np.maximum(S[:, under, :], sec[:, None, :] - ft.get("margin", .006)), sec[:, None, :])
+        S = np.maximum(S, floor - y)
 lab, k = ndi.label(S < 0, np.ones((3, 3, 3)))
 size = ndi.sum(S < 0, lab, range(1, k + 1))
 for j in np.argsort(size)[::-1][1:6]:
