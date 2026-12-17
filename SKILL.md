@@ -115,13 +115,17 @@ and proportions; the head close-up paint follows the model's own proportions. Co
    GLB too (`mg judge <name> --glb runs/<name>/export/latest/<name>-tabletop.glb`: frames follow the export's
    scaling): decimation must not collapse the face.
 3. File size: every export (both routes) caps the GLB at `max_mb` (default 4.5; `stages.export.max_mb` or the
-   turntable's `export.max_mb`). Blender's lossless file is kept as `<name>-tabletop-png.glb`;
-   `texture/glb_jpeg.py` re-encodes its textures as JPEG into `<name>-tabletop.glb` (the deliverable, the one
-   verified), mesh bytes unchanged. It starts at colour q90 / normal q92 (no chroma subsampling on the normal map),
-   then steps the quality down, then halves the normal map, and fails if the cap still cannot be met. Orc 9.7 to
-   3.1 MB, paladin 8.7 to 2.8 MB, texture PSNR 37 / 43 dB, no visible change in close-ups (2026-12-17). For a GLB
-   delivered before this: `uv run python mg/scripts/texture/glb_jpeg.py in.glb out.glb --max-mb 4.5`, then run
-   `verify_glb.py` on the result.
+   turntable's `export.max_mb`). Blender's lossless file is kept as `<name>-tabletop-png.glb`; `texture/glb_shrink.py`
+   writes the deliverable `<name>-tabletop.glb` (the one verified): WebP textures (`EXT_texture_webp`, colour q85 at
+   full size, normal map q90 at 1024 px) and `KHR_mesh_quantization` (int16 positions under the mesh node's
+   translation and scale, int8 normals, uint16 UVs). Topology is unchanged. Over the cap it steps quality and size
+   down, and fails if nothing fits. Tabletop allows both extensions (client `GltfQuantization.cs`, server
+   `GlbPositions.cs` reads positions through node transforms); `verify_glb.py` decodes the same way.
+   Orc 9.7 to 1.36 MB, paladin 8.7 to 1.20 MB with no visible change in close-ups (2026-12-17). Measured on the orc:
+   WebP alone 3.1 to 2.0 MB; quantization about 0.4 MB, invisible; normal map 2048 to 1024 about 0.6 MB, invisible;
+   colour 1024 softens the teeth and eyes; dropping the normal map flattens the brow (both rejected).
+   `--format jpeg --no-quant` gives plain JPEG for a viewer without those extensions. For a GLB delivered before this:
+   `uv run python mg/scripts/texture/glb_shrink.py in.glb out.glb`, then `verify_glb.py` on the result.
 
 **Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
 

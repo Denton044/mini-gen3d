@@ -132,7 +132,7 @@ class Turntable:
             raise MgError("oval bases are not wired into tabletop_build (round only)")
         x, y, z = self.cfg["lowpoly"]["face"]["centre"]
         cfg = {"route": "turntable", "turntable": self.cfg, "size": size, "steps": {s: self.key(s) for s in self.steps}}
-        files = ["blender/tabletop_build.py", "blender/basekit.py", "texture/glb_jpeg.py", "verify/verify_glb.py", "turntable/shots.py",
+        files = ["blender/tabletop_build.py", "blender/basekit.py", "texture/glb_shrink.py", "verify/verify_glb.py", "turntable/shots.py",
                  "turntable/compare.py", "turntable/compare.html.tpl"]
         r = Run(self.char, "export", cfg, [d / "master.glb", d / "landmarks3d.json"], files, force, label or "turntable")
         if r.reused:
@@ -142,7 +142,7 @@ class Turntable:
               "--height-mm", size["height_mm"], "--base-mm", size["base_mm"], "--base-tex", size.get("base_tex", "rich"), "--name", name,
               "--centre", ec.get("centre", "torso"), "--face", f"{x:.4f},{y:.4f},0.1,0.12", "--head", f"{x:.4f},{.09 - z:.4f},{y:.4f}",
               "--head-r", ec.get("head_r", .26), "--head-zmin", ec.get("head_zmin", .6)])
-        glb = jpeg(r, r.dir / f"{name}-tabletop.glb", ec.get("max_mb", 4.5))
+        glb = shrink(r, r.dir / f"{name}-tabletop.glb", ec.get("max_mb", 4.5))
         out = r.sh([py, script("verify/verify_glb.py"), glb, r.dir / "build.json", d / "landmarks3d.json", r.dir / "verify.json"])
         if "all_pass True" not in out:
             raise MgError(f"export: verification failed, see {r.dir / 'verify.json'}")
@@ -160,11 +160,12 @@ class Turntable:
         return r
 
 
-def jpeg(r, glb, max_mb):
-    """Keep Blender's lossless file as <name>-tabletop-png.glb; the JPEG one under max_mb takes the usual name."""
+def shrink(r, glb, max_mb):
+    """Keep Blender's lossless file as <name>-tabletop-png.glb; the shrunk one (WebP textures, quantized vertices,
+    under max_mb) takes the usual name."""
     png = glb.with_name(glb.stem + "-png.glb")
     glb.rename(png)
-    r.sh([hunyuan_python(), script("texture/glb_jpeg.py"), png, glb, "--max-mb", max_mb])
+    r.sh([hunyuan_python(), script("texture/glb_shrink.py"), png, glb, "--max-mb", max_mb])
     return glb
 
 

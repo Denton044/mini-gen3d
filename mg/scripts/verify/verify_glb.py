@@ -3,10 +3,12 @@
     python verify_glb.py <file.glb> <build.json> <landmarks3d.json> <out.json>
 
 Mirrors client/src/Core/GlbPreflight.cs and server/management/Content/Assets/UploadLimits.cs at the recorded SHA:
-header, JSON chunk size, one buffer, no URIs, images (count, side, PNG/JPEG readable, JPEG ICC note), accessor counts
+header, JSON chunk size, one buffer, no URIs, images (count, side, PNG/JPEG/WebP readable, JPEG ICC note), accessor counts
 and bytes, vertices and triangles summed over every primitive (indices/3 for mode 4, POSITION count if non-indexed).
 Also: node instances (triangles actually drawn), the pilot cap (40,000 on the final GLB, tested at 40,000 and 40,001),
 LowDetail.Ratio (reduction above 40,000), bounds (metres, base bottom y = 0, centred), front +Z via the eye landmarks.
+Positions are decoded like GlbPositions.cs: normalized integers (KHR_mesh_quantization) divided out, then each node's
+translation, rotation and scale applied.
 """
 import json
 import struct
@@ -53,11 +55,20 @@ for im in J.get("images", []):
                 h, w = struct.unpack(">HH", data[i + 5:i + 9])
                 break
             i += 2 + struct.unpack(">H", data[i + 2:i + 4])[0] if data[i] == 0xFF else 1
+    elif data[:4] == b"RIFF" and data[8:12] == b"WEBP":         # as ImageHeader.Size in GlbPreflight.cs
+        kind, icc, w, h, cc = "webp", None, None, None, data[12:16]
+        if cc == b"VP8 " and data[23:26] == b"\x9d\x01\x2a":
+            w, h = (struct.unpack("<H", data[26:28])[0] & 0x3FFF), (struct.unpack("<H", data[28:30])[0] & 0x3FFF)
+        elif cc == b"VP8L" and data[20] == 0x2F:
+            bits = struct.unpack("<I", data[21:25])[0]
+            w, h = (bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1
+        elif cc == b"VP8X":
+            w, h = int.from_bytes(data[24:27], "little") + 1, int.from_bytes(data[27:30], "little") + 1
     else:
         kind, w, h, icc = "unknown", None, None, None
     imgs.append({"name": im.get("name"), "kind": kind, "w": w, "h": h, "bytes": v["byteLength"], "uri": "uri" in im,
                  "jpeg_icc": icc})
-ok("images", len(imgs) <= 8 and all(i["kind"] in ("png", "jpeg") and not i["uri"] and i["w"] and max(i["w"], i["h"]) <= 4096
+ok("images", len(imgs) <= 8 and all(i["kind"] in ("png", "jpeg", "webp") and not i["uri"] and i["w"] and max(i["w"], i["h"]) <= 4096
                                    for i in imgs), json.dumps(imgs))
 ok("texture_16MiB_each", all(i["bytes"] <= 16 << 20 for i in imgs), "UploadLimits.TextureBytes applies to texture assets; "
    "embedded images checked anyway")
@@ -100,16 +111,59 @@ res["pilot_rule_self_test"] = {"40000": {"passes_cap": pilot(40_000), "LowDetail
                                "40001": {"passes_cap": pilot(40_001), "LowDetail.Ratio": low_ratio(40_001)}}
 ok("pilot_rule_self_test", pilot(40_000) and not pilot(40_001) and low_ratio(40_000) is None and low_ratio(40_001) is not None)
 ok("no_cameras_lights", res["cameras"] == 0 and res["lights"] == 0)
-# bounds from POSITION accessors (node transforms: identity expected)
-mins = np.min([J["accessors"][p["attributes"]["POSITION"]]["min"] for m in J["meshes"] for p in m["primitives"]], 0)
-maxs = np.max([J["accessors"][p["attributes"]["POSITION"]]["max"] for m in J["meshes"] for p in m["primitives"]], 0)
-nodes_identity = all(not any(k in n for k in ("matrix", "translation", "rotation", "scale")) or
-                     (n.get("scale", [1, 1, 1]) == [1, 1, 1] and n.get("translation", [0, 0, 0]) == [0, 0, 0])
-                     for n in J["nodes"])
-res["bounds_m"] = {"min": mins.tolist(), "max": maxs.tolist(), "size_mm": ((maxs - mins) * 1000).round(2).tolist()}
-ok("bounds_metres_base_at_origin", nodes_identity and abs(mins[1]) < 1e-5 and 0.03 < maxs[1] < 0.05 and
+# world positions, decoded like GlbPositions.cs (normalized integers divided out, node TRS applied down the tree)
+CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
+NORM = {5120: 127., 5121: 255., 5122: 32767., 5123: 65535.}
+
+
+def positions(acc):
+    A = J["accessors"][acc]
+    v = J["bufferViews"][A["bufferView"]]
+    dt = np.dtype(CT[A["componentType"]])
+    x = np.ndarray((A["count"], 3), dt, BIN, v.get("byteOffset", 0) + A.get("byteOffset", 0),
+                   (v.get("byteStride", 3 * dt.itemsize), dt.itemsize)).astype(np.float64)
+    return np.maximum(x / NORM[A["componentType"]], -1.) if A.get("normalized") else x
+
+
+def local(n):
+    if "matrix" in n:
+        return np.array(n["matrix"], float).reshape(4, 4).T
+    x, y, z, w = n.get("rotation", [0, 0, 0, 1])
+    R = np.array([[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+                  [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+                  [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]])
+    M = np.eye(4)
+    M[:3, :3] = R * np.array(n.get("scale", [1, 1, 1]), float)
+    M[:3, 3] = n.get("translation", [0, 0, 0])
+    return M
+
+
+world_pos = {}                                            # (mesh, primitive) -> positions of its first instance
+kids = {c for n in J["nodes"] for c in n.get("children", [])}
+
+
+def visit(i, parent):
+    n = J["nodes"][i]
+    M = parent @ local(n)
+    if "mesh" in n:
+        for pi, p in enumerate(J["meshes"][n["mesh"]]["primitives"]):
+            P = positions(p["attributes"]["POSITION"])
+            world_pos.setdefault((n["mesh"], pi), P @ M[:3, :3].T + M[:3, 3])
+    for c in n.get("children", []):
+        visit(c, M)
+
+
+for i in range(len(J["nodes"])):
+    if i not in kids:
+        visit(i, np.eye(4))
+allP = np.concatenate(list(world_pos.values()))
+mins, maxs = allP.min(0), allP.max(0)
+node_trs = [{k: n[k] for k in ("matrix", "translation", "rotation", "scale") if k in n} for n in J["nodes"]]
+res["bounds_m"] = {"min": mins.tolist(), "max": maxs.tolist(), "size_mm": ((maxs - mins) * 1000).round(2).tolist(),
+                   "node_transforms": node_trs}
+ok("bounds_metres_base_at_origin", abs(mins[1]) < 1e-5 and 0.03 < maxs[1] < 0.05 and
    abs((mins[0] + maxs[0]) / 2) < 0.005 and abs((mins[2] + maxs[2]) / 2) < 0.005,
-   f"y from {mins[1]:.5f} to {maxs[1]:.5f} m; base bottom at y = 0; nodes identity {nodes_identity}")
+   f"y from {mins[1]:.5f} to {maxs[1]:.5f} m (positions through node transforms); base bottom at y = 0")
 # front landmark: eyes from the fit (master glTF coords) -> export metres; must face +Z relative to the head centre
 build = json.load(open(buildp))
 T = build["transform_master_to_mm"]
@@ -125,9 +179,7 @@ def to_export(g):  # master glTF (x, y, z) -> blender (x, -z, y) -> mm -> metres
 
 eyes = [to_export(lm[k]["xyz"]) for k in ("eye_l_centre", "eye_r_centre") if lm.get(k, {}).get("xyz")]
 head = to_export([-0.06, 0.80, -0.0865])  # head centre (blender x, y, z = -0.06, 0.0865, 0.80)
-pos_acc = J["accessors"][prims[0]["positions"] and J["meshes"][0]["primitives"][0]["attributes"]["POSITION"]]
-bv = J["bufferViews"][pos_acc["bufferView"]]
-P = np.frombuffer(BIN, np.float32, pos_acc["count"] * 3, bv.get("byteOffset", 0) + pos_acc.get("byteOffset", 0)).reshape(-1, 3)
+P = world_pos[(0, 0)]
 near = [float(np.min(np.linalg.norm(P - e, axis=1)) * 1000) for e in eyes]
 res["front_landmark"] = {"eyes_export_m": [e.tolist() for e in eyes], "head_centre_export_m": head.tolist(),
                          "nearest_vertex_mm": near}
