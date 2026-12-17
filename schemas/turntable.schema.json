@@ -41,7 +41,7 @@
    "weights": {"type": "array", "items": {"type": "object", "additionalProperties": false, "required": ["what", "weight"], "properties": {"what": {"type": "string"}, "weight": {"type": "number"}, "min": {"$ref": "#/$defs/open3"}, "max": {"$ref": "#/$defs/open3"}}}}}},
   "texture": {"type": "object", "additionalProperties": false, "properties": {"gain": {"type": "number"}, "gamma": {"type": "number"}, "face_r": {"type": "number"}, "face_view_deg": {"type": "number"},
    "thin": {"type": "array", "items": {"type": "object", "additionalProperties": false, "properties": {"min": {"$ref": "#/$defs/open3"}, "max": {"$ref": "#/$defs/open3"}}}}}},
-  "export": {"type": "object", "additionalProperties": false, "required": ["eyes_px"], "properties": {"eyes_px": {"type": "object", "required": ["eye_l_centre", "eye_r_centre"], "additionalProperties": {"$ref": "#/$defs/pair"}}, "centre": {"enum": ["torso", "feet"]}, "head_r": {"type": "number"}, "head_zmin": {"type": "number"}}},
+  "export": {"type": "object", "additionalProperties": false, "required": ["eyes_px"], "properties": {"eyes_px": {"type": "object", "required": ["eye_l_centre", "eye_r_centre"], "additionalProperties": {"$ref": "#/$defs/pair"}}, "centre": {"enum": ["torso", "feet"]}, "max_mb": {"type": "number", "description": "file size cap; textures are re-encoded as JPEG to fit (default 4.5)"}, "head_r": {"type": "number"}, "head_zmin": {"type": "number"}}},
   "compare": {"type": "object", "additionalProperties": false, "properties": {"old": {"type": "string"}, "old_label": {"type": "string"}, "old_yaw": {"type": "number"}, "old_axis_mm": {"$ref": "#/$defs/pair"}, "face_view": {"$ref": "#/$defs/v3"}}}
  }
 }

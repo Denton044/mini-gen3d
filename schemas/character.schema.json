@@ -554,6 +554,11 @@
               "type": "integer",
               "default": 40000
             },
+            "max_mb": {
+              "type": "number",
+              "default": 4.5,
+              "description": "file size cap; textures are re-encoded as JPEG to fit"
+            },
             "earth_step": {
               "type": "number",
               "default": 0.9

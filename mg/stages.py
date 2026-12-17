@@ -316,7 +316,7 @@ def export(char, force=False, label=None):
     keys = ("protect_face_blender", "protect_head_blender", "protect_head_r", "protect_head_zmin")
     cfg = {"sc": sc, "size": size, "derived": {k: dv.get(k) for k in keys}}
     r = Run(char, "export", cfg, [master, fd / "fit-front" / "landmarks3d.json"],
-            ["blender/tabletop_build.py", "blender/basekit.py", "verify/verify_glb.py"], force, label)
+            ["blender/tabletop_build.py", "blender/basekit.py", "texture/glb_jpeg.py", "verify/verify_glb.py"], force, label)
     if r.reused:
         return r
     base = size["base_mm"]
@@ -328,7 +328,8 @@ def export(char, force=False, label=None):
           "--earth-step", sc.get("earth_step", 0.9), "--sink-mm", sc.get("sink_mm", 0.2), "--name", char.name,
           "--face", _csv(dv["protect_face_blender"]), "--head", _csv(dv["protect_head_blender"]),
           "--head-r", dv["protect_head_r"], "--head-zmin", dv["protect_head_zmin"]])
-    glb = r.dir / f"{char.name}-tabletop.glb"
+    from .turntable import jpeg
+    glb = jpeg(r, r.dir / f"{char.name}-tabletop.glb", sc.get("max_mb", 4.5))
     out = r.sh([py(), script("verify/verify_glb.py"), glb, r.dir / "build.json", fd / "fit-front" / "landmarks3d.json",
                 r.dir / "verify.json"])
     ok = "all_pass True" in out

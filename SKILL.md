@@ -114,6 +114,14 @@ and proportions; the head close-up paint follows the model's own proportions. Co
 2. `uv run mg run <name> export`: it must end `all_pass True` (Tabletop's limits, mirrored). Judge the exported
    GLB too (`mg judge <name> --glb runs/<name>/export/latest/<name>-tabletop.glb`: frames follow the export's
    scaling): decimation must not collapse the face.
+3. File size: every export (both routes) caps the GLB at `max_mb` (default 4.5; `stages.export.max_mb` or the
+   turntable's `export.max_mb`). Blender's lossless file is kept as `<name>-tabletop-png.glb`;
+   `texture/glb_jpeg.py` re-encodes its textures as JPEG into `<name>-tabletop.glb` (the deliverable, the one
+   verified), mesh bytes unchanged. It starts at colour q90 / normal q92 (no chroma subsampling on the normal map),
+   then steps the quality down, then halves the normal map, and fails if the cap still cannot be met. Orc 9.7 to
+   3.1 MB, paladin 8.7 to 2.8 MB, texture PSNR 37 / 43 dB, no visible change in close-ups (2026-12-17). For a GLB
+   delivered before this: `uv run python mg/scripts/texture/glb_jpeg.py in.glb out.glb --max-mb 4.5`, then run
+   `verify_glb.py` on the result.
 
 **Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
 
