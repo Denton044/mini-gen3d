@@ -50,6 +50,7 @@ HEAD_R = opt("--head-r", 0.26)
 HEAD_ZMIN = opt("--head-zmin", 0.66)
 SINK = opt("--sink-mm", 0.2)  # soles this far below the earth top: the coarse earth dips up to 0.35 mm under them
 CENTRE = opt("--centre", "feet")
+SCENIC = _f("--scenic", "0,0,0") if "--scenic" in argv else None  # master x, y, radius: the figure carries its own base
 assert CENTRE in ("feet", "torso"), CENTRE
 outd.mkdir(parents=True, exist_ok=True)
 t0 = time.time()
@@ -107,6 +108,10 @@ if CENTRE == "torso":  # wide stances: torso (45 to 75 % of the height; the medi
             break
     log["centring"] = {"torso_offset_mm": ((torso - mid) * k).round(2).tolist(), "foot_max_radius_mm": round(reach, 2)}
 G = 4.0
+if SCENIC:  # its own round base: diameter --base-mm, centred, bottom at z = 0; --height-mm is not applied
+    k, mid, G, SINK = BASE / (2 * SCENIC[2]), np.array(SCENIC[:2]), 0.0, 0.0
+    log["scenic_base"] = {"centre_master": SCENIC[:2], "r_master": SCENIC[2],
+                          "figure_height_mm": round(float((zmax - zmin) * k), 2), "note": "scaled by the base diameter"}
 off = np.array([-mid[0], -mid[1], -zmin])
 mw = np.array([[k, 0, 0, off[0] * k], [0, k, 0, off[1] * k], [0, 0, k, off[2] * k + G - SINK], [0, 0, 0, 1]])
 from mathutils import Matrix  # noqa: E402
@@ -140,6 +145,8 @@ w_all = np.array(w_all)
 log["protect_vertices"] = {"face_1.0": int((w_all >= 0.999).sum()), "head_partial": int(((w_all > 0) & (w_all < 0.999)).sum())}
 
 # ---------- 4. base ----------
+if SCENIC:
+    footprints = []
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import basekit as B  # noqa: E402
 B.configure(size=BASE)
@@ -207,9 +214,13 @@ for poly in base.data.polygons:
         p = base.data.vertices[base.data.loops[li].vertex_index].co
         uvl.data[li].uv = ((0.15 + 0.8 * (p.x + R) / (2 * R)), (0.05 + 0.9 * (p.y + R) / (2 * R))) if top else (0.06, 0.5)
 base_tris = sum(len(p.vertices) - 2 for p in base.data.polygons)
+if SCENIC:  # the figure mesh holds the base: drop the kit base
+    bpy.data.objects.remove(base, do_unlink=True)
+    base, base_tris = None, 0
 log["base_tris"] = base_tris
 log["base_tex"] = BASE_TEX
-log["base_source"] = "army-miniatures blender/pipeline/base.py rim() + earth(step) with footprint levelling; slab, rocks, tufts off"
+log["base_source"] = ("the footage's own base, part of the figure mesh" if SCENIC else
+                      "army-miniatures blender/pipeline/base.py rim() + earth(step) with footprint levelling; slab, rocks, tufts off")
 
 # ---------- 5. decimate ----------
 fig_target = TARGET - base_tris
@@ -265,10 +276,11 @@ log["face_region_tris"] = {"master": face_tris(hi.data, Matrix.Identity(4)), "ex
 
 # ---------- 6. join, metres, export ----------
 bpy.ops.object.select_all(action="DESELECT")
-base.select_set(True)
 lo.select_set(True)
 bpy.context.view_layer.objects.active = lo
-bpy.ops.object.join()
+if base is not None:
+    base.select_set(True)
+    bpy.ops.object.join()
 fig = lo
 fig.name = f"{NAME}_tabletop"
 fig.vertex_groups.clear()

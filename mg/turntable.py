@@ -141,7 +141,9 @@ class Turntable:
         r.sh([blender(), "-b", "--python-exit-code", "1", "--python", script("blender/tabletop_build.py"), "--", d / "master.glb", r.dir,
               "--height-mm", size["height_mm"], "--base-mm", size["base_mm"], "--base-tex", size.get("base_tex", "rich"), "--name", name,
               "--centre", ec.get("centre", "torso"), "--face", f"{x:.4f},{y:.4f},0.1,0.12", "--head", f"{x:.4f},{.09 - z:.4f},{y:.4f}",
-              "--head-r", ec.get("head_r", .26), "--head-zmin", ec.get("head_zmin", .6)])
+              "--head-r", ec.get("head_r", .26), "--head-zmin", ec.get("head_zmin", .6),
+              *(["--scenic", "{:.4f},{:.4f},{:.4f}".format(sb["centre"][0], -sb["centre"][1], sb["r"])]
+                if (sb := self.cfg["merge"].get("scenic_base")) else [])])
         glb = shrink(r, r.dir / f"{name}-tabletop.glb", ec.get("max_mb", 4.5))
         out = r.sh([py, script("verify/verify_glb.py"), glb, r.dir / "build.json", d / "landmarks3d.json", r.dir / "verify.json"])
         if "all_pass True" not in out:

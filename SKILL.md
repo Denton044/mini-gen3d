@@ -33,6 +33,22 @@ These come from the paladin plan (`docs/paladin-plan/`) and the paladin's own hi
 - **Stop when it stops helping.** At most 8 passes per stage, or stop after 2 passes without a gain. Report the
   best result and the remaining defect rather than pressing on.
 
+## Work clock (user's request, 2026-12-17)
+
+Time every build: the user wants the build's own working time, not the time spent waiting for them.
+
+- `uv run mg clock <name> start "<note>"` as soon as the user hands over the references, before reading them.
+- `mg clock <name> pause "<what you asked>"` right before every message that stops for the user: a checkpoint,
+  a question, a request for approval. Pause last, after all your tool work for that turn.
+- `mg clock <name> resume "<what they said>"` as the first command when the user answers.
+- `mg clock <name> stop "delivered"` once the approved GLB has been delivered.
+- `mg clock <name> report` lists each working span and the totals (active time, time waiting on the user). Give
+  the active time, plus the time taken by heavy steps (each step's seconds are in `mg turntable --status`), at every
+  checkpoint and in the final summary.
+
+The log is `runs/<name>/clock.jsonl`. A background step still running while you wait for the user counts as work:
+pause only when nothing of yours is running.
+
 ## Process
 
 The order is fixed. Stop at every **checkpoint** and show the user the files named there.
@@ -210,6 +226,20 @@ Lessons (orc, 2026-12-17: two axes held wide, scenic base in frame):
 - Settings copied from the paladin are in figure units: a figure that is smaller in frame (the orc was 1.3 units
   tall, the paladin 2.1) needs the face, head and weight regions scaled down.
 - Check `foot_max_radius_mm` in `build.json`: a wide stance can overhang the base (the orc moved to 32 mm).
+
+Lessons (zombie, 2026-12-17: rock slab beside a foot, feet at two heights):
+
+- A scenic prop that rises above `merge.feet.below` (a rock slab to the knee) is removed with `merge.feet.cut`:
+  tilted ellipse columns `[x, z, rx, rz, angle_deg, y0, y1]`. Read them off horizontal sections of `body.ply`.
+- A foot standing on a mound higher than the other foot: put the mound inside that foot's `keep` ellipse and
+  set `ref` just above the lower sole. The mound becomes a small stepping stone, and the leg is not stretched.
+- The hull IoU with the base in frame was 0.897; above the base (`y > -0.45`) it was 0.950.
+- Better still, ask whether to keep the recording's base. `merge.scenic_base` keeps the sculpted top above the rim
+  and puts it on a clean synthetic rim, because the black rim drops out of the masks. The export then scales by the
+  base diameter and adds no base of its own. The user chose this for the zombie: on a flat cut, uneven ground left
+  the feet looking wrong.
+- Timed with `mg clock`: masks 3 min, camera 1.5 min, hull 5.5 min, the two shape runs 38 min, fits 6 min,
+  merge, texture and export about 2 min.
 
 ## Extra views: side and three-quarter images (sorceress, 2026-12-16)
 

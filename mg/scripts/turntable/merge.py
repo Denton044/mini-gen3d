@@ -67,12 +67,25 @@ if "feet" in mc:                                              # a scenic base in
         out = np.minimum(out, e)
     below = y[0, :, 0] < ft["below"]
     S[:, below, :] = np.maximum(S[:, below, :], out[:, None, :])
+    for cx_, cz_, rx, rz, ang, y0, y1 in ft.get("cut", []):     # scenic props that rise above `below` (a rock slab)
+        c, s_ = np.cos(np.radians(ang)), np.sin(np.radians(ang))
+        u, w_ = (x[:, 0, :] - cx_) * c + (z[:, 0, :] - cz_) * s_, -(x[:, 0, :] - cx_) * s_ + (z[:, 0, :] - cz_) * c
+        e = (np.sqrt((u / rx) ** 2 + (w_ / rz) ** 2) - 1) * min(rx, rz)
+        rows = (y[0, :, 0] >= y0) & (y[0, :, 0] <= y1)
+        S[:, rows, :] = np.maximum(S[:, rows, :], -e[:, None, :])
     if "ref" in ft:                                           # under the ankles: the boot's own outline at ref, extruded down,
         yy = y[0, :, 0]                                       # joined with the sculpt close to it (base flanges go, gouges fill)
         sec = np.maximum(S[:, int(np.argmin(abs(yy - ft["ref"]))), :], out)
         under = yy < ft["ref"]
         S[:, under, :] = np.minimum(np.maximum(S[:, under, :], sec[:, None, :] - ft.get("margin", .006)), sec[:, None, :])
         S = np.maximum(S, floor - y)
+if "scenic_base" in mc:                                       # keep the footage's base: its sculpted top on a clean rim
+    sb = mc["scenic_base"]                                    # (the black rim drops out of the masks, so its sides and
+    rad = np.sqrt((x[:, 0, :] - sb["centre"][0]) ** 2 + (z[:, 0, :] - sb["centre"][1]) ** 2)[:, None, :] - sb["r"]
+    yy = y[0, :, 0][None, :, None]                            # underside come out ragged)
+    S = np.maximum(S, np.where(yy < sb["top"] + sb.get("clip_above", .04), rad, -1))      # flanges outside the rim go
+    rim = np.maximum(np.maximum(rad + np.clip(yy - sb["top"] + sb.get("bevel", .015), 0, None), floor - yy), yy - sb["top"])
+    S = np.where(yy <= sb["top"], rim, np.minimum(S, rim)).astype(np.float32)
 lab, k = ndi.label(S < 0, np.ones((3, 3, 3)))
 size = ndi.sum(S < 0, lab, range(1, k + 1))
 for j in np.argsort(size)[::-1][1:6]:

@@ -14,6 +14,8 @@
     mg turntable <char> [step] [--until S] [--force] [--status]
                                         rebuild from a recording of the model turning (characters/<char>/turntable.json)
     mg status <char>                    latest run of every stage, verified flags, open decisions
+    mg clock <name> start|pause|resume|stop|report [note]
+                                        work clock: active time on a character, excluding waits for the user
 """
 import argparse
 import json
@@ -21,6 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import clock as C
 from . import stages as S
 from . import turntable as T
 from .core import ROOT, Character, MgError, hunyuan_python, py, script, validate
@@ -159,6 +162,13 @@ def cmd_turntable(a):
     T.run(ch, only=a.step, until=a.until, force=a.force, shapes=a.shapes, label=a.label, say=lambda m: print(m, flush=True))
 
 
+def cmd_clock(a):
+    if a.event != "report":
+        rec = C.mark(a.name, a.event, " ".join(a.note))
+        print(f"clock {a.event} {rec['at']}" + (f"  {rec['note']}" if rec["note"] else ""))
+    print(C.report(a.name)[0])
+
+
 def cmd_status(a):
     ch = Character(a.char)
     for st in S.ORDER + ["judge"]:
@@ -202,6 +212,8 @@ def main(argv=None):
     p.add_argument("--shapes", help="folder with shape.glb and bust.glb from an earlier run: skips inference")
     p.set_defaults(f=cmd_turntable)
     p = sp.add_parser("status"); p.add_argument("char"); p.set_defaults(f=cmd_status)
+    p = sp.add_parser("clock"); p.add_argument("name"); p.add_argument("event", choices=list(C.EVENTS) + ["report"])
+    p.add_argument("note", nargs="*"); p.set_defaults(f=cmd_clock)
     a = ap.parse_args(argv)
     try:
         a.f(a)
