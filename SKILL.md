@@ -383,6 +383,22 @@ build. Skip no look.
 - The bust needs `bust.view_cut_y`, `bust.view_half_x`, `fit.bust_from_y` and `merge.seam` as in a full build
   (reaver: 0.2, 0.32, 0.27, seam y 0.35).
 
+Lessons (abyssal, 2026-12-18: Draft with the bust on a hunched gnome, head low and off the axis, tentacle arch):
+
+- A head off the turn axis: `bust.view_centre` [x, z] moves the bust box (views and bust fit). Read the head off
+  the hull's front projection (front-most block).
+- A narrow head box that cuts through a prop (the tentacle) made the bust model build a large flat wall at the
+  cut, and the merged head broke. `bust.view_feather_px` (fading the side cuts) did not stop it. What worked: no
+  side cut at all (drop `view_half_x`), the whole upper figure above `view_cut_y`, cut below the beard. Bust IoU
+  0.963, but the face gained little over the body run in clay: the head is small in that box.
+- The front frame is `nearest(0)` among the sampled frames (every `frames.step`-th): measure `eyes_px` there,
+  not on a frame read off `fronts.jpg` (6 frames is about 4.6 degrees here).
+- Holes in a thin sheet that lies on the head (the hat brim over an eye) can come from the merge, not the shape
+  model: compare `bustfit.ply` with `solid.ply` in clay close up. `merge.inflate` (centre, r, by 0.004) thickens
+  the sheet there and closed them; `merge.close` did nothing. Merge onward is about 2 minutes, no shape runs.
+- Changing the bust views rekeys views, so shape and fit show as to do: hash `v4/*.png` before and after
+  (unchanged here) and rekey them as above.
+
 Worked examples: `characters/reaver` (Draft; export 001 is the no-bust version, 002 has the bust and was approved) and
 `characters/depth-horror` (the first trial: no bust, normal model, 27 min).
 

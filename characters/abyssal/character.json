@@ -1,0 +1,46 @@
+{
+ "name": "abyssal",
+ "size": {
+  "height_mm": 32,
+  "base_mm": 25,
+  "base_tex": "rich",
+  "label": "proposed 2026-12-18, not confirmed: 25 mm base, 32 mm (copied from reaver)"
+ },
+ "annotations": {},
+ "stages": {
+  "shape": {
+   "seed": 42
+  },
+  "paint": {
+   "texture_size": 1024
+  },
+  "project": {
+   "enabled": true
+  },
+  "head": {
+   "enabled": true,
+   "orient": "zflip",
+   "transfer_nv": [
+    0.25,
+    0.55
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": false
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000
+  }
+ },
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front.png"
+ }
+}

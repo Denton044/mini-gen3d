@@ -124,7 +124,8 @@ def fit_bust():
     up = BV[:, 1] > yc
     hx = cfg["bust"].get("view_half_x")
     if hx is not None:                                        # the narrowed close-up has no wide props: keep the body's
-        up &= (np.abs(BV[:, 0]) < hx) & (np.abs(BV[:, 2]) < hx)
+        cx_, cz_ = cfg["bust"].get("view_centre", (0, 0))    # a head off the turn axis (a hunched figure)
+        up &= (np.abs(BV[:, 0] - cx_) < hx) & (np.abs(BV[:, 2] - cz_) < hx)
     top = BV[up]
     pv = (pv - (pv.max(0) + pv.min(0)) / 2) * np.ptp(top[:, 1]) / np.ptp(pv[:, 1]) + (top.max(0) + top.min(0)) / 2
     V, RV = tensor(pv), tensor(BV)

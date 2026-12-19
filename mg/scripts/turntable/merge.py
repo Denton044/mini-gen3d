@@ -70,6 +70,12 @@ if "carve" in mc:                                             # a finer hull fro
         hv = ndi.map_coordinates(cvol, g, order=1, mode="nearest") - cv.get("margin", .002)
         S[a:a + 40] = np.where(inb & (y > cv.get("above", -9)), np.maximum(S[a:a + 40], hv), S[a:a + 40])
     del C, cvol
+for c in mc.get("inflate", {}).values():                     # a thin sheet (a hat brim lying on the head) that the
+    dc = np.sqrt((x - c["centre"][0]) ** 2 + (y - c["centre"][1]) ** 2 + (z - c["centre"][2]) ** 2)    # grid drops or
+    S -= (c["by"] * ss((c["r"] - dc) / (.4 * c["r"]))).astype(np.float32)                             # tears: thicken it
+    print("inflated by", c["by"], "near", c["centre"], flush=True)
+    del dc
+
 for c in mc.get("close", {}).values():                       # a pocket the models invented (a hood read as a second
     ci = np.round((np.array(c["centre"]) - lo) / h).astype(int)    # opening): morphological closing inside a soft sphere
     m_ = int(np.ceil((c["r"] + 2 * c["ball"]) / h))
