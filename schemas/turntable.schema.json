@@ -9,7 +9,7 @@
   "box": {"type": "array", "items": {"$ref": "#/$defs/v3"}, "minItems": 2, "maxItems": 2},
   "open3": {"type": "array", "items": {"type": ["number", "null"]}, "minItems": 3, "maxItems": 3},
   "pair": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
-  "net": {"type": "object", "additionalProperties": false, "properties": {"seed": {"type": "integer"}, "octree": {"type": "integer", "maximum": 384}, "cache": {"type": "string", "description": "GLB to use instead of running the model"}, "view_cut_y": {"type": "number"}, "view_half_x": {"type": "number", "description": "bust views: keep only columns within this distance of the turn axis (figure units), so wide props do not shrink the head"}}}
+  "net": {"type": "object", "additionalProperties": false, "properties": {"seed": {"type": "integer"}, "octree": {"type": "integer", "maximum": 384}, "preset": {"enum": ["mv", "mv-turbo"], "description": "shape model: mv (default) or mv-turbo, the step-distilled model for draft mode (only when the user asks)"}, "steps": {"type": "integer", "minimum": 1, "description": "diffusion steps (default 30); mv-turbo is made for about 5-10"}, "cache": {"type": "string", "description": "GLB to use instead of running the model"}, "view_cut_y": {"type": "number"}, "view_half_x": {"type": "number", "description": "bust views: keep only columns within this distance of the turn axis (figure units), so wide props do not shrink the head"}}}
  },
  "properties": {
   "video": {"type": "string", "description": "relative to the repo root; recordings stay out of git"},

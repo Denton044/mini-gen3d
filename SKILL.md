@@ -284,6 +284,42 @@ Lessons (zombie, 2026-12-17: rock slab beside a foot, feet at two heights):
 - Timed with `mg clock`: masks 3 min, camera 1.5 min, hull 5.5 min, the two shape runs 38 min, fits 6 min,
   merge, texture and export about 2 min.
 
+## Draft mode: faster turntable builds, lower quality (depth-horror, reaver, 2026-12-18)
+
+**Only when the user asks for it.** The full pipeline above is the default; never switch to draft on your own.
+
+| | Normal (default) | Draft | Draft, no bust |
+|---|---|---|---|
+| shape model | mv, 30 steps | `preset: "mv-turbo"`, `steps: 8` | same as Draft |
+| `octree` | 256 | 192 | 192 |
+| `bust` run | yes, mv | yes, same turbo settings as `shape` | no `bust` key |
+| `hull.h` | 0.0045 | 0.006 | 0.006 |
+| `fit.iters` | 1800 | 900 | 900 |
+| `frames.step` | 3 | 6 | 6 |
+| active time | about 56 min (zombie-d) | about 17 min (reaver 002) | about 12 min (reaver 001) |
+
+"Draft" means the middle column. Use "Draft, no bust" only when the user says so: the face is softer and long hair
+comes out as a lumpy mass with holes; the bust run fixes both for about 5 minutes. Draft is only `turntable.json`
+values; everything else (front angle, merge box, face centre, eyes, clay look, export checks) is done as in a full
+build. Skip no look.
+
+- Turbo weights download once (`tencent/Hunyuan3D-2mv`, folder `hunyuan3d-dit-v2-mv-turbo`, fp16 safetensors only,
+  4.6 GB; do not also take the `.ckpt`). FlashVDM (the turbo decoder) is not used: it needs another download and
+  decoding is about 1.4 min at octree 192.
+- Turbo at 8 steps: diffusion 1:42 (12.8 s a step, no guidance pass) plus decoding 1:25, so about 4.7 min a run against
+  about 16.5 min. In clay the reaver showed no loss against full builds.
+- Without turbo, octree 192 alone does not speed up the shape step: the 30 diffusion steps (about 13 min) are the cost
+  (depth-horror: 27 min with no bust, shape 1004 s).
+- **Adding the bust after a no-bust build** (to compare): the `bust` key is in the views step's key, so `shape` and
+  `fit` would rerun. Hash `v4/*.png`, back up `tt/steps/*.json`, rerun `--until views` (2 s), check the body views are
+  byte-identical, then set `shape.json` and `fit.json` `key` to `Turntable(Character(name)).key(step)` (note the old
+  key in the record). Only the bust, its fit and merge onward run.
+- The bust needs `bust.view_cut_y`, `bust.view_half_x`, `fit.bust_from_y` and `merge.seam` as in a full build
+  (reaver: 0.2, 0.32, 0.27, seam y 0.35).
+
+Worked examples: `characters/reaver` (Draft; export 001 is the no-bust version, 002 has the bust and was approved) and
+`characters/depth-horror` (the first trial: no bust, normal model, 27 min).
+
 ## Extra views: side and three-quarter images (sorceress, 2026-12-16)
 
 `stages.head.views` paints more reference views after the front close-up and blends each in, in order, only on

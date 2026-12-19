@@ -1,0 +1,20 @@
+{
+ "name": "depth-horror",
+ "size": {
+  "height_mm": 40,
+  "base_mm": 40,
+  "base_tex": "rich",
+  "label": "user 2026-12-18: 40 mm base; height 40 mm (tentacle top) proposed"
+ },
+ "annotations": {},
+ "stages": {
+  "shape": {"seed": 42},
+  "paint": {"texture_size": 1024},
+  "project": {"enabled": true},
+  "head": {"enabled": true, "orient": "zflip", "transfer_nv": [0.25, 0.55]},
+  "cleanup": {"smooth": {"lambda": 0.5, "iter": 4}, "hair": {"enabled": false}},
+  "export": {"target_tris": 39500, "max_tris": 40000}
+ },
+ "brief": "brief.md",
+ "refs": {"front": "refs/front.png"}
+}

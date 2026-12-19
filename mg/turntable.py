@@ -109,6 +109,10 @@ class Turntable:
                 views = self.data / ("v4" if step == "shape" else "bust4")
                 cmd = [py, script("turntable/hy_chunk.py"), script("hunyuan/hy_run.py"), out, "--skip-paint",
                        "--octree", c.get("octree", 256), "--seed", c.get("seed", 42)]
+                if "preset" in c:                                   # e.g. "mv-turbo" (draft mode, only when the user asks)
+                    cmd += ["--shape-preset", c["preset"]]
+                if "steps" in c:                                    # diffusion steps; hy_run.py defaults to 30
+                    cmd += ["--steps", c["steps"]]
                 for v in ("front", "left", "back", "right"):
                     cmd += [f"--{v}", views / f"{v}.png"]
                 res = self.sh(step, cmd, heavy=True)

@@ -1,0 +1,134 @@
+{
+ "video": "runs/depth-horror/turntable.mov",
+ "video_sha256": "af256a744510477e50b791831dbb680e549f88749da6628a7d65de772a931e98",
+ "notes": "Screen recording 736x698, 56.4 fps, 757 frames, about 1.5 turns (frame 136 looks like frame 612). Gnome horror with a back tentacle; no base, floor shadow. Window selection marks from about frame 680. DRAFT fast mode trial: no bust, octree 192, hull h 0.006, fit iters 900, frame step 6.",
+ "frames": {
+  "first": 0,
+  "last": 530,
+  "step": 6,
+  "top": 6,
+  "side": 6,
+  "bottom": 692
+ },
+ "camera": {
+  "turn_frames": 476,
+  "centre_y": 349,
+  "spin": "auto",
+  "front_deg": 295,
+  "start": {
+   "f": 1500,
+   "elev": 0.3,
+   "cx": 368
+  }
+ },
+ "crop": [
+  6,
+  6,
+  730,
+  692
+ ],
+ "hull": {
+  "box": [
+   [
+    -0.95,
+    -0.95,
+    -0.95
+   ],
+   [
+    0.95,
+    0.95,
+    0.95
+   ]
+  ],
+  "h": 0.006
+ },
+ "shape": {
+  "seed": 42,
+  "octree": 192
+ },
+ "fit": {
+  "reg": 0.5,
+  "iters": 900
+ },
+ "merge": {
+  "box": [
+   [
+    -0.57,
+    -0.66,
+    -0.43
+   ],
+   [
+    0.615,
+    0.7,
+    0.385
+   ]
+  ],
+  "h": 0.003,
+  "floor_y": -0.632
+ },
+ "lowpoly": {
+  "figure_tris": 39000,
+  "texture": 2048,
+  "face": {
+   "centre": [
+    -0.27,
+    0.2,
+    0.29
+   ],
+   "r": 0.09,
+   "weight": 1.0
+  },
+  "rest_weight": 0.25,
+  "weights": [
+   {
+    "what": "head, beard, hat",
+    "weight": 0.42,
+    "min": [
+     -0.5,
+     0.05,
+     0.0
+    ],
+    "max": [
+     -0.05,
+     0.45,
+     null
+    ]
+   },
+   {
+    "what": "clawed hands",
+    "weight": 0.4,
+    "min": [
+     -0.6,
+     -0.25,
+     0.05
+    ],
+    "max": [
+     0.25,
+     0.1,
+     null
+    ]
+   }
+  ]
+ },
+ "texture": {
+  "gain": 1.3,
+  "gamma": 0.8,
+  "face_r": 0.09,
+  "face_view_deg": 14
+ },
+ "export": {
+  "eyes_px": {
+   "eye_l_centre": [
+    257.0,
+    283.0
+   ],
+   "eye_r_centre": [
+    215.0,
+    314.0
+   ]
+  },
+  "centre": "torso",
+  "head_r": 0.18,
+  "head_zmin": 0.08
+ }
+}
