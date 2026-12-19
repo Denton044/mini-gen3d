@@ -145,6 +145,49 @@ and proportions; the head close-up paint follows the model's own proportions. Co
 
 **Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
 
+## Scenic base: scatter on the export's base (sorceress, 2026-12-18)
+
+When the user wants more than the plain earth top (a basing product they link, "add skulls", snow, rubble), use
+`mg base <name>` with `characters/<name>/base.json` (`schemas/base.schema.json`). Worked example:
+`characters/sorceress/base.json` (Black Forest flock basing with skulls). It runs after the export of either route
+and never changes it: it reads an export run's `<name>-tabletop.blend` (the latest, or `--export RUN`), leaves the
+figure alone, replaces the base's hidden earth top with a soil skin and scatters the recipe's layers on it.
+
+1. **Read the reference.** Open the user's links or images and write what you see into the recipe: `style` in their
+   words, `sources`, the soil colours, then one `scatter` layer per material. Colours are sRGB hex read off the
+   reference in normal light. Kinds: `grit` (soil crumbs), `chips` (bark or slate flakes), `tufts` (flock clumps of
+   fine granules), `strands` (moss or grass fibres), `rocks`, `crystals` (translucent), `skulls`. Skulls, rocks and
+   crystals are placed first and keep clear of each other and of the feet. A shop page that refuses plain fetches
+   (429) usually opens in the browser.
+2. **Choose the detail.** `"detail": "capped"` is the default to propose: grit, chips, tufts and strands are painted
+   into the ground texture, only skulls, rocks and crystals are geometry, and the model stays under the 40,000
+   triangle cap (the step fails if it does not: fewer skulls or rocks, or lower `tris` on the skulls).
+   `"detail": "full"` makes every piece geometry in lean shapes, about 60,000 more triangles: it fails Tabletop's
+   pilot cap, so use it only when the user says the budget may grow, and record that in `decisions.jsonl`.
+   A layer's own `"as": "geometry"` or `"paint"` overrides the default (one layer of real chips on a capped base).
+3. `uv run mg base <name> --preview` (about a minute, CPU). Look at `sheet.jpg` (front, three-quarter, back) and
+   `base.jpg` (close-up and top-down) in the `base-preview` run. The preview is the build without the GLB: what the
+   user approves is what they get. Change one thing per pass (`seed` reshuffles everything).
+
+**Checkpoint:** the user approves the preview before the build.
+
+4. `uv run mg base <name>`: the `base` run holds `<name>-tabletop.glb` (shrunk and verified like an export), the
+   lossless `-png.glb`, the `.blend`, the same sheets and `base-build.json` (triangles per layer). Capped must
+   verify `all_pass`; full may fail `pilot_cap_40000` only, and the run's notes say so. Deliver from this run; the
+   plain export stays as it was.
+
+Limits and lessons:
+
+- Round synthetic bases only. An export that kept the recording's own base (`merge.scenic_base`) is refused.
+- Counts are per base, not per area: the sorceress recipe (32 mm) on the paladin's 25 mm base came out crowded and
+  at 39,942 triangles. Scale counts by the area ratio. Rocks, crystals and skulls scale with the base diameter.
+- Painted flock looks flat from low angles; that is the price of the cap. Say so at the preview.
+- First build was 220,759 triangles and 15.3 MB (20-triangle granules, bevelled curve strands, full skulls, flat
+  shading); the lean shapes here gave the same look in close-ups at 97,000 and 2.0 MB. Do not go back.
+- Cycles bakes on the Metal GPU ran out of memory and left skulls and rocks black: the step renders on the CPU.
+- Crystals use `KHR_materials_transmission` (not required): a viewer without it shows them glossy and opaque.
+- Not built: glow or UV effects, snow drifts, water, tall grass tufts, anything on an oval base.
+
 ## Front-only characters
 
 Tested on the paladin with its back image removed (`characters/paladin-front`, its `decisions.jsonl` has the evidence):
@@ -288,7 +331,8 @@ writes `refs/side-a-src.png`. `unpink` clears saturated magenta (magic effects) 
 | File | Who writes it |
 |---|---|
 | `characters/<name>/refs/*` | the user (copied unchanged) |
-| `characters/<name>/brief.md`, `character.json`, `turntable.json`, `decisions.jsonl` | you |
+| `characters/<name>/brief.md`, `character.json`, `turntable.json`, `base.json`, `decisions.jsonl` | you |
 | `runs/<name>/<stage>/<NNN>-<key>/` | mg (run.json: config, input and output hashes, timings) |
 | `runs/<name>/tt/` | mg turntable |
+| `runs/<name>/base-preview/`, `runs/<name>/base/` | mg base |
 | `runs/<name>/judge/*/critique.json`, `runs/<name>/compare/*/scores.json` | you |

@@ -1,0 +1,190 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "characters/<name>/base.json: scenic scatter on the export's round base (mg base, scatter_base.py)",
+ "type": "object",
+ "required": [
+  "style",
+  "detail",
+  "scatter"
+ ],
+ "additionalProperties": false,
+ "$defs": {
+  "hex": {
+   "type": "string",
+   "pattern": "^#[0-9a-fA-F]{6}$"
+  },
+  "cols": {
+   "type": "array",
+   "items": {
+    "$ref": "#/$defs/hex"
+   },
+   "minItems": 1,
+   "maxItems": 4,
+   "description": "sRGB hex; each piece takes one colour along this ramp"
+  },
+  "pair": {
+   "type": "array",
+   "items": {
+    "type": "number"
+   },
+   "minItems": 2,
+   "maxItems": 2
+  }
+ },
+ "properties": {
+  "style": {
+   "type": "string",
+   "description": "what the base should look like, in the user's words"
+  },
+  "sources": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   },
+   "description": "reference pages or images the look was read from"
+  },
+  "notes": {
+   "type": "string"
+  },
+  "seed": {
+   "type": "integer",
+   "description": "layout; change it to reshuffle every piece"
+  },
+  "detail": {
+   "enum": [
+    "capped",
+    "full"
+   ],
+   "description": "capped: grit, chips, tufts and strands are painted into the ground texture so the model stays under 40,000 triangles. full: every piece is geometry (about 60k more triangles); only with the user's say, it fails Tabletop's pilot cap"
+  },
+  "soil": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "dark": {
+     "$ref": "#/$defs/hex"
+    },
+    "light": {
+     "$ref": "#/$defs/hex"
+    },
+    "relief_mm": {
+     "type": "number",
+     "description": "height of the soil bumps (default 0.55)"
+    }
+   }
+  },
+  "scatter": {
+   "type": "array",
+   "minItems": 1,
+   "description": "layers; skulls, rocks and crystals are placed first and keep clear of each other and the feet",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "kind"
+    ],
+    "properties": {
+     "kind": {
+      "enum": [
+       "grit",
+       "chips",
+       "tufts",
+       "strands",
+       "rocks",
+       "crystals",
+       "skulls"
+      ],
+      "description": "grit: soil crumbs. chips: flat bark or slate flakes. tufts: flock clumps of fine granules. strands: moss or grass fibres in clumps. rocks, crystals: angular lumps (crystals are translucent). skulls: half-sunk human skulls"
+     },
+     "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$"
+     },
+     "as": {
+      "enum": [
+       "geometry",
+       "paint"
+      ],
+      "description": "grit, chips, tufts, strands only: overrides the detail default for this layer"
+     },
+     "count": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "pieces (tufts and strands: clumps)"
+     },
+     "colors": {
+      "$ref": "#/$defs/cols"
+     },
+     "size_mm": {
+      "$ref": "#/$defs/pair",
+      "description": "radius range of a piece; skulls: length front to back. Rocks, crystals and skulls scale with the base, tuned on 32 mm"
+     },
+     "squash": {
+      "type": "array",
+      "items": {
+       "type": "number"
+      },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "chips, rocks, crystals: axis scales"
+     },
+     "radius_mm": {
+      "$ref": "#/$defs/pair",
+      "description": "tufts: clump radius"
+     },
+     "granules": {
+      "$ref": "#/$defs/pair",
+      "description": "tufts: granules per clump"
+     },
+     "granule_mm": {
+      "$ref": "#/$defs/pair",
+      "description": "tufts: granule radius"
+     },
+     "per_clump": {
+      "$ref": "#/$defs/pair",
+      "description": "strands per clump"
+     },
+     "length_mm": {
+      "$ref": "#/$defs/pair",
+      "description": "strands"
+     },
+     "thickness_mm": {
+      "type": "number",
+      "description": "strands (default 0.1)"
+     },
+     "transmission": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "crystals (KHR_materials_transmission; a viewer without it shows glossy opaque)"
+     },
+     "sink": {
+      "$ref": "#/$defs/pair",
+      "description": "skulls: fraction sunk into the soil"
+     },
+     "tris": {
+      "type": "integer",
+      "minimum": 80,
+      "description": "skulls: triangles each (default 200 capped, 500 full); detail is baked into their texture"
+     }
+    }
+   }
+  },
+  "export": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "max_mb": {
+     "type": "number"
+    },
+    "max_tris": {
+     "type": [
+      "integer",
+      "null"
+     ],
+     "description": "default 40000 when capped, none when full"
+    }
+   }
+  }
+ }
+}

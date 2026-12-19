@@ -13,6 +13,8 @@
                                         blind sheet: shuffled letters, key in comparison-key.json (open after scoring)
     mg turntable <char> [step] [--until S] [--force] [--status]
                                         rebuild from a recording of the model turning (characters/<char>/turntable.json)
+    mg base <char> [--preview] [--export RUN] [--force] [--label L]
+                                        scenic scatter on the export's base (characters/<char>/base.json)
     mg status <char>                    latest run of every stage, verified flags, open decisions
     mg clock <name> start|pause|resume|stop|report [note]
                                         work clock: active time on a character, excluding waits for the user
@@ -23,6 +25,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from . import base as B
 from . import clock as C
 from . import stages as S
 from . import turntable as T
@@ -162,6 +165,14 @@ def cmd_turntable(a):
     T.run(ch, only=a.step, until=a.until, force=a.force, shapes=a.shapes, label=a.label, say=lambda m: print(m, flush=True))
 
 
+def cmd_base(a):
+    ch = Character(a.char)
+    r = B.run(ch, preview=a.preview, export=a.export, force=a.force, label=a.label)
+    rec = json.load(open(r.dir / "run.json"))
+    print(f"{rec['stage']} {'reused' if r.reused else 'ran'} {r.dir}  ({rec['seconds']} s)  {rec.get('notes')}\n"
+          f"{r.dir / 'sheet.jpg'}\n{r.dir / 'base.jpg'}")
+
+
 def cmd_clock(a):
     if a.event != "report":
         rec = C.mark(a.name, a.event, " ".join(a.note))
@@ -211,6 +222,9 @@ def main(argv=None):
     p.add_argument("--runs", help="build in this folder instead of runs/<char> (trials)"); p.add_argument("--label")
     p.add_argument("--shapes", help="folder with shape.glb and bust.glb from an earlier run: skips inference")
     p.set_defaults(f=cmd_turntable)
+    p = sp.add_parser("base"); p.add_argument("char"); p.add_argument("--preview", action="store_true")
+    p.add_argument("--export", help="export run folder to build on (default: the latest export)")
+    p.add_argument("--force", action="store_true"); p.add_argument("--label"); p.set_defaults(f=cmd_base)
     p = sp.add_parser("status"); p.add_argument("char"); p.set_defaults(f=cmd_status)
     p = sp.add_parser("clock"); p.add_argument("name"); p.add_argument("event", choices=list(C.EVENTS) + ["report"])
     p.add_argument("note", nargs="*"); p.set_defaults(f=cmd_clock)
