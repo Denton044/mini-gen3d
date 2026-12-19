@@ -6,7 +6,7 @@ import torch
 import torch.nn.functional as Fn
 import trimesh
 
-from ttlib import context
+from ttlib import context, offset
 
 cfg, D = context()
 dev = "mps"
@@ -17,6 +17,7 @@ _th = C["th"] - np.radians(cfg["camera"]["front_deg"])
 _n = int(np.ceil(360 / np.degrees(abs(_th[-1] - _th[0])) * (len(_th) - 1))) + 1      # one turn, so no side counts twice
 th, ids = _th[:_n], C["ids"][:_n]
 deg = (np.degrees(th) + 180) % 360 - 180
+OFF = offset(cfg)
 glctx = dr.MtlRasterizeContext()
 
 
@@ -41,7 +42,8 @@ def mvp(t, x0=X0, y0=Y0, w=W, h=H):
     c, s, ce, se = np.cos(t), np.sin(t), np.cos(e), np.sin(e)
     M = np.eye(4)
     M[:3, :3] = np.array([[1, 0, 0], [0, ce, -se], [0, se, ce]]) @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-    M[2, 3] = -5                                              # the camera looks down -z
+    M[:3, 3] = M[:3, :3] @ OFF                                # figure origin off the turn axis (figure.offset)
+    M[2, 3] -= 5                                              # the camera looks down -z
     cr, sr, n, fa = np.cos(ro), np.sin(ro), 2., 8.
     K = np.zeros((4, 4))                                      # row 0 is the top of the image
     K[0] = [2 * f * cr / w, 2 * f * sr / w, -(2 * (cx - x0) / w - 1), 0]

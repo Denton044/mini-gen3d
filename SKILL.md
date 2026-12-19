@@ -284,6 +284,61 @@ Lessons (zombie, 2026-12-17: rock slab beside a foot, feet at two heights):
 - Timed with `mg clock`: masks 3 min, camera 1.5 min, hull 5.5 min, the two shape runs 38 min, fits 6 min,
   merge, texture and export about 2 min.
 
+Lessons (zombie-pair, 2026-12-17: two unpainted sculpts on one turntable, paint and base from the zombie):
+
+- **Grey sculpts.** The camera solve starts tracks on coloured pixels; on an unpainted model it finds none. Set
+  `camera.features: "background"` (tracks start where the frame differs from `bg.png`). Median error 1.08 px.
+- **Several figures.** Make one shared character (here `zombie-pair`) for masks, camera and a hull with
+  `hull.keep: "all"` and a box round both. Then one character per figure with `figure.from` (the shared one),
+  `figure.piece` (x, z of its hull piece in the shared coordinates) and `figure.offset` (that point turned by
+  `front_deg`: `off = R(front_deg) @ piece`, with R as in `ttlib.project`). Its masks are the shared masks inside its
+  piece's outline; where the other figure stands in front its pixels stay in, so the hull is too big there, never cut.
+  Per-figure hull IoU about 0.93, minimum about 0.83 in the overlapping frames: expected.
+- Leave the hidden side out of the shape model: `shape.views` / `bust.views` (a subset of front, left, back, right).
+- Object Capture on the same frames found both figures and all 115 poses but came out blobby (no faces, hands or
+  rags) at this resolution: use it only for the layout, not the shape.
+- **Base from another character.** `runs/zombie-pair/base/make_base.py` lifts a run's scenic base into `base.npz`
+  (heights on a grid with the old feet filled in, the rock's true top kept, coloured surface points).
+  `merge.base` (`npz`, `scale`, `rot_deg`, `at`, `dy`) joins it under the figure, `scenic_base` makes the rim.
+  `place.py` searches rotation and offset for even ground under both soles with the rock clear of them.
+  A height map cannot overhang: the rock's sides show faint vertical ridges.
+- **Paint from another figure.** The `paint` step (`paint.py`) keeps the footage only as shading: brightness ranked
+  within each region picks a colour from that region's colours on the source figure (`palette.npz`), mixed with a
+  two-octave noise (`mottle`, `mottle_scale`), soft `blotches`, `shade` for recesses, `edge_wobble` for ragged
+  hems. Regions are ellipsoids and boxes read off a gridded render of `solid.ply`; first match wins. Base texels
+  take the nearest source base colour. Judge it side by side with the source model under the same light: on
+  the paintcheck render alone the first passes looked fine and were far too flat.
+- The palette and base files are in the paint and merge keys: editing them reruns those steps.
+- Editing `ttlib.py` or `common.py` while a shape run is going changes every key: rekey finished steps whose
+  output the edit cannot change, or the 16 minute runs repeat.
+
+Lessons (zombie-d, 2026-12-18: a painted model with no base, set on the zombie's base):
+
+- `paint.keep_figure: true` keeps the footage texture on the figure and colours only the borrowed base
+  (`merge.base`); `regions` can be empty. Scale the base to the stance: sole radius over 0.36 gives `merge.base.scale`.
+- `paint.grey` (with `keep_figure`) repaints cloth grey: `shapes` where dark texels are cloth, `always` where every
+  texel is, `keep` for belt, hair, bare chest; `smooth` averages brightness over neighbours so dirt on skin stays skin.
+- `place.py` does not keep the rock behind the figure: filter its results by the rock's z.
+
+Rendered turntable instead of a recording (deepwood-scout, 2026-12-17: a Hero Forge character):
+
+- When the model lives in a web viewer, render it yourself rather than recording the screen. Hero Forge is
+  three.js: walk `HF.summonCircle` up to the Scene, wrap `onBeforeRender` on any mesh to catch the renderer and
+  camera, drag the view once. Then hide the environment except the lights, clear `camera.view` (they zoom with a
+  view offset), `renderer.setSize(1600, 1600, false)`, place the camera on an orbit round a fixed look-at point,
+  render and `toDataURL` in the same task. Orbit the camera: setting the character's rotation does not move its
+  skinned body. Chrome blocks posting to localhost from the page, so the PNGs go out as one zip download (ask
+  the user first).
+- `turntable.json` then has `renders` in place of `video`: folder, file pattern with `{az}`, `step_deg`,
+  `fov_deg`, `elev_deg`, `dist`, background colour and one sha256 over the files (`mg.turntable.renders_sha`).
+  `renders.py` writes the frames, masks (difference from the flat background, with enclosed gaps of exactly that
+  colour removed) and `calib.npz` straight from the camera numbers. `frames` is 0..n-1, step 1;
+  `camera.front_deg` is read off `fronts.jpg` as usual.
+- Use `hull.rank` 1 or 2 with exact masks (the default 5 is slack for noisy footage). Hull IoU was 0.984.
+- Only one elevation goes in: the camera model has a single `e`. Keep other rings for checking.
+- The region under a base is never carved when every view looks down: the hull runs to the bottom of its box
+  there. `merge.floor_y` and `scenic_base` cut it off.
+
 Lessons (scholar, 2026-12-18: a dark trident held out beside a cloaked figure, dark background):
 
 - isnet dropped the dark trident in the back views, and the background-difference rescue only looks within 25 px

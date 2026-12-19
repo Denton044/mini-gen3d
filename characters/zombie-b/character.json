@@ -1,0 +1,46 @@
+{
+ "name": "zombie-b",
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front.png"
+ },
+ "size": {
+  "height_mm": 32,
+  "base_mm": 25,
+  "base_tex": "rich",
+  "label": "proposed 2026-12-17: like the approved zombie, 25 mm base with the zombie's scenic base reused"
+ },
+ "annotations": {},
+ "stages": {
+  "shape": {
+   "seed": 42
+  },
+  "paint": {
+   "texture_size": 1024
+  },
+  "project": {
+   "enabled": true
+  },
+  "head": {
+   "enabled": true,
+   "orient": "zflip",
+   "transfer_nv": [
+    0.25,
+    0.55
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": false
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000
+  }
+ }
+}

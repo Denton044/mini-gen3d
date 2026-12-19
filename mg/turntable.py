@@ -14,25 +14,27 @@ from .core import ROOT, SCRIPTS, MgError, Run, blender, file_hash, hunyuan_dir, 
 
 # step: config sections it reads, its scripts, what it writes in data/
 STEPS = {
-    "masks": (["frames"], ["masks.py"], ["bg.png", "masks.jpg"]),
-    "camera": (["frames", "camera"], ["camera.py"], ["calib.npz", "fronts.jpg"]),
-    "hull": (["hull", "crop"], ["hull.py", "common.py"], ["hullvol.npy", "hull.ply"]),
-    "views": (["crop", "bust"], ["views.py", "common.py"], ["v4/front.png"]),
+    "masks": (["figure", "frames", "renders"], ["masks.py", "split.py", "renders.py"], ["bg.png", "masks.jpg"]),
+    "camera": (["figure", "frames", "camera", "renders"], ["camera.py", "split.py", "renders.py"], ["calib.npz", "fronts.jpg"]),
+    "hull": (["figure", "hull", "crop"], ["hull.py", "common.py"], ["hullvol.npy", "hull.ply"]),
+    "views": (["figure", "crop", "bust"], ["views.py", "common.py"], ["v4/front.png"]),
     "shape": (["shape"], ["hy_chunk.py"], ["shape/shape.glb"]),
     "bust": (["bust"], ["hy_chunk.py"], ["bust/shape.glb"]),
-    "fit": (["fit", "crop"], ["fit.py", "common.py"], ["body.ply"]),
-    "bustfit": (["fit", "bust", "crop"], ["fit.py", "common.py"], ["bustfit.ply"]),
+    "fit": (["figure", "fit", "crop"], ["fit.py", "common.py"], ["body.ply"]),
+    "bustfit": (["figure", "fit", "bust", "crop"], ["fit.py", "common.py"], ["bustfit.ply"]),
     "merge": (["merge", "bust"], ["merge.py", "sdflib.py"], ["solid.ply"]),
     "lowpoly": (["lowpoly"], ["lowpoly.py"], ["low.npz"]),
-    "texture": (["texture", "lowpoly", "export", "crop"], ["texture.py", "common.py"], ["color.glb", "landmarks3d.json"]),
+    "texture": (["figure", "texture", "lowpoly", "export", "crop"], ["texture.py", "common.py"], ["color.glb", "landmarks3d.json"]),
+    "paint": (["paint", "merge", "lowpoly", "figure"], ["paint.py", "common.py"], ["painted.png", "paintcheck.jpg"]),
     "bake": (["lowpoly"], ["bake.py"], ["master.glb"]),
 }
 # what each step builds on; hull, views and the two models do not depend on one another
 NEEDS = {"masks": [], "camera": ["masks"], "hull": ["camera"], "views": ["camera"], "shape": ["views"], "bust": ["views"],
          "fit": ["shape"], "bustfit": ["fit", "bust"], "merge": ["fit", "bustfit", "hull"], "lowpoly": ["merge"],
-         "texture": ["lowpoly"], "bake": ["texture"]}
+         "texture": ["lowpoly"], "paint": ["texture"], "bake": ["texture", "paint"]}
 ORDER = list(STEPS) + ["export"]
 BUST_ONLY = ("bust", "bustfit")
+OPTIONAL = ("figure", "paint", "renders")                                # sections left out of a step's key when absent
 
 
 class Turntable:
@@ -45,14 +47,24 @@ class Turntable:
         self.shapes = Path(shapes).resolve() if shapes else None
         self.work = char.runs / "tt"
         self.data = self.work / "data"
-        self.steps = [s for s in STEPS if "bust" in self.cfg or s not in BUST_ONLY]
+        self.steps = [s for s in STEPS if ("bust" in self.cfg or s not in BUST_ONLY) and ("paint" in self.cfg or s != "paint")]
 
     def key(self, step):
         sections, scripts, _ = STEPS[step]
-        cfg = {"step": step, "cfg": {s: self.cfg.get(s) for s in sections}, "video": self.cfg["video_sha256"],
+        cfg = {"step": step, "cfg": {s: self.cfg.get(s) for s in sections if s in self.cfg or s not in OPTIONAL}, "video": self.source_sha(),
                "needs": [self.key(s) for s in NEEDS[step] if s in self.steps]}
         files = [self.shapes / f"{step}.glb"] if self.shapes and step in ("shape", "bust") else []
+        if step in ("merge", "paint") and "base" in self.cfg["merge"]:      # data files the step reads count too
+            files.append(ROOT / self.cfg["merge"]["base"]["npz"])
+        if step == "paint":
+            files.append(ROOT / self.cfg["paint"]["palette"])
         return key_of(cfg, files, [f"turntable/{s}" for s in [*scripts, "ttlib.py"]])
+
+    def source_sha(self):
+        """The recording's sha256, or for renders one sha256 over the image files' own."""
+        if "renders" not in self.cfg:
+            return self.cfg["video_sha256"]
+        return self.cfg["renders"]["sha256"]
 
     def done(self, step):
         p = self.work / "steps" / f"{step}.json"
@@ -62,11 +74,13 @@ class Turntable:
         return rec if rec["key"] == self.key(step) else None
 
     def prepare(self):
-        src = (ROOT / self.cfg["video"]).resolve()
         self.data.mkdir(parents=True, exist_ok=True)
         (self.work / "steps").mkdir(exist_ok=True)
         v = self.data / "turn.mov"
-        if not v.exists() or file_hash(v) != self.cfg["video_sha256"]:
+        if "renders" in self.cfg:
+            self.check_renders()
+        elif not v.exists() or file_hash(v) != self.cfg["video_sha256"]:
+            src = (ROOT / self.cfg["video"]).resolve()
             if not src.exists():
                 raise MgError(f"recording not found: {src} (recordings are not in git)")
             if file_hash(src) != self.cfg["video_sha256"]:
@@ -75,6 +89,16 @@ class Turntable:
         self.ctx = self.work / "context.json"
         self.ctx.write_text(json.dumps({"cfg": self.cfg, "work": str(self.work)}, indent=1))
         self.env = dict(os.environ, MG_TT_CTX=str(self.ctx), MG_HUNYUAN=str(hunyuan_dir()), PYTORCH_ENABLE_MPS_FALLBACK="1")
+
+    def check_renders(self):
+        r = self.cfg["renders"]
+        files = [ROOT / r["dir"] / r["pattern"].format(az=a) for a in range(0, 360, r["step_deg"])]
+        missing = [str(f) for f in files if not f.exists()]
+        if missing:
+            raise MgError(f"renders not found: {missing[0]} and {len(missing) - 1} more (renders are not in git)")
+        got = renders_sha(files)
+        if got != r["sha256"]:
+            raise MgError(f"the renders in {r['dir']} are not the ones this config was written for (sha256 {got})")
 
     def sh(self, step, cmd, heavy=False):
         """Output goes to steps/<step>.log as it comes; returns the RESULT line."""
@@ -113,7 +137,7 @@ class Turntable:
                     cmd += ["--shape-preset", c["preset"]]
                 if "steps" in c:                                    # diffusion steps; hy_run.py defaults to 30
                     cmd += ["--steps", c["steps"]]
-                for v in ("front", "left", "back", "right"):
+                for v in c.get("views", ("front", "left", "back", "right")):    # leave out views another figure hides
                     cmd += [f"--{v}", views / f"{v}.png"]
                 res = self.sh(step, cmd, heavy=True)
         elif step == "bake":
@@ -164,6 +188,11 @@ class Turntable:
         r.finish({"glb": glb, "verify": r.dir / "verify.json", "build": r.dir / "build.json", "sheet": r.dir / "sheet.jpg",
                   "compare": r.dir / "compare.html"}, notes={"all_pass": True, "summary": out.strip().split("\n")[-1]})
         return r
+
+
+def renders_sha(files):
+    import hashlib
+    return hashlib.sha256("".join(file_hash(f) for f in files).encode()).hexdigest()
 
 
 def shrink(r, glb, max_mb):

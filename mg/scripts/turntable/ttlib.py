@@ -12,6 +12,11 @@ def context():
     return c["cfg"], Path(c["work"]) / "data"
 
 
+def ROOT_OF(D):
+    """Repository root from a run's data dir (runs/<name>/tt/data)."""
+    return Path(D).resolve().parents[3]
+
+
 def ss(t):
     """Smoothstep, clamped to 0..1."""
     t = np.clip(t, 0, 1)
@@ -52,9 +57,18 @@ def loop_stretch(pairs, ids, th):
     return 2 * np.pi / float(np.median(t))
 
 
-def project(X, t, C):
-    """Pixels of points X (n, 3) at turn angle t; C has f, e, cx, cy, ro. The camera is 5 units from the axis."""
+def offset(cfg):
+    """figure.offset [x, z]: where this figure's own origin sits from the turn axis, in its own coordinates
+    (several figures on one turntable). Zero for a figure turning on the axis."""
+    o = cfg.get("figure", {}).get("offset", [0, 0])
+    return np.array([o[0], 0., o[1]])
+
+
+def project(X, t, C, off=(0, 0, 0)):
+    """Pixels of points X (n, 3) at turn angle t; C has f, e, cx, cy, ro. The camera is 5 units from the axis.
+    off moves the figure's origin away from the axis (see offset)."""
     f, e, cx, cy, ro = [float(C[k]) for k in ("f", "e", "cx", "cy", "ro")]
+    X = X + np.asarray(off, X.dtype)
     c, s = np.cos(t), np.sin(t)
     x, z, y = c * X[:, 0] + s * X[:, 2], -s * X[:, 0] + c * X[:, 2], X[:, 1]
     y2, d = np.cos(e) * y - np.sin(e) * z, 5 - np.sin(e) * y - np.cos(e) * z

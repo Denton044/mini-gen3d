@@ -12,6 +12,14 @@ from ttlib import context, frame_ids, loop_stretch
 
 cfg, D = context()
 cam, fc, ids = cfg["camera"], cfg["frames"], frame_ids(cfg["frames"])
+if cfg.get("figure", {}).get("from"):
+    from split import shared_camera                   # one of several figures: the shared run's camera
+    shared_camera(cfg, D)
+    raise SystemExit(0)
+if "renders" in cfg:
+    from renders import render_camera                 # the renders' camera is known: no solve
+    render_camera(cfg, D)
+    raise SystemExit(0)
 cap, small, fr, i = cv2.VideoCapture(str(D / "turn.mov")), [], {}, 0
 want = set(ids)
 while True:
@@ -33,6 +41,8 @@ for a in (ids[0], ids[0] + 6, ids[0] + 12):
     pairs.append((a, int(b[int(np.argmin(err))])))
     print(f"frame {a} looks like frame {pairs[-1][1]} (difference {min(err):.2f})")
 
+BG = cv2.imread(str(D / "bg.png")).astype(np.int16) if cam.get("features") == "background" else None
+
 # Lucas-Kanade tracks, checked forwards and backwards
 clahe = cv2.createCLAHE(3, (8, 8))
 G = [clahe.apply(cv2.cvtColor(fr[i], cv2.COLOR_BGR2GRAY)) for i in ids]
@@ -53,7 +63,10 @@ for k in range(len(ids)):
                 tracks.append(t)
         act = keep
     m, hsv = np.zeros_like(G[k]), cv2.cvtColor(fr[ids[k]], cv2.COLOR_BGR2HSV)
-    m[(hsv[..., 1] > 70) & (hsv[..., 2] > 35)] = 255     # coloured pixels: the figure, not a grey background
+    if cam.get("features") == "background":              # unpainted (grey) model: differs from the known background
+        m[np.abs(fr[ids[k]].astype(np.int16) - BG).max(2) > 25] = 255
+    else:
+        m[(hsv[..., 1] > 70) & (hsv[..., 2] > 35)] = 255     # coloured pixels: the figure, not a grey background
     m[:12] = 0
     m[-12:] = 0
     m[:, :10] = 0

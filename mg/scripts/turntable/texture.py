@@ -26,36 +26,66 @@ tone = lambda im: np.clip(im[..., ::-1] / 255. * tc.get("gain", 1.), 0, 1) ** tc
 face = np.clip((tc.get("face_r", .125) - np.linalg.norm((P3 - fc) / [1, 1.25, 1.2], axis=1)) / .03, 0, 1) * np.clip((N3[:, 2] + .05) / .25, 0, 1)
 thin = in_boxes(P3, tc.get("thin", []))                       # ears, spikes: background colour leaks in easily
 BG = tone(crop(cv2.imread(str(D / "bg.png"))))
+BG_RGB = cfg.get("renders", {}).get("background", [128, 128, 128])
 A, S = np.zeros((2, len(P3), 3)), np.zeros((2, len(P3)))
-for k in range(len(ids)):
-    im = tone(crop(frame(k))).astype(np.float32)
-    dt = cv2.distanceTransform((crop(mask(k)) > 0).astype(np.uint8), cv2.DIST_L2, 5)
-    M = mvp(th[k])
+
+def add_view(im, dt, M, bg, dg, gain=1.):
+    """Add one view's colours to the two averages. im, dt: image and distance inside its mask; M: its matrix."""
+    hh, ww = im.shape[:2]
     Mn = M.cpu().numpy().astype(np.float64)
     eye = -np.linalg.solve(Mn[[0, 1, 3]][:, :3], Mn[[0, 1, 3]][:, 3])
-    rr, _ = dr.rasterize(glctx, clip(V, M), F, (H, W))
+    rr, _ = dr.rasterize(glctx, clip(V, M), F, (hh, ww))
     dep = np.linalg.norm(eye - interp(V, rr, F).cpu().numpy(), axis=2)
     dep[~(rr[0, ..., 3] > 0).cpu().numpy()] = 9
     d5 = dep.astype(np.float32)
     edge = cv2.dilate(d5, np.ones((5, 5))) - cv2.erode(d5, np.ones((5, 5))) > .07
     q = np.c_[P3, np.ones(len(P3))] @ Mn.T
-    u, v = (q[:, 0] / q[:, 3] + 1) / 2 * W - .5, (q[:, 1] / q[:, 3] + 1) / 2 * H - .5
-    ui, vi = u.round().astype(int).clip(0, W - 1), v.round().astype(int).clip(0, H - 1)
+    u, v = (q[:, 0] / q[:, 3] + 1) / 2 * ww - .5, (q[:, 1] / q[:, 3] + 1) / 2 * hh - .5
+    ui, vi = u.round().astype(int).clip(0, ww - 1), v.round().astype(int).clip(0, hh - 1)
     d = eye - P3
     dl = np.linalg.norm(d, axis=1)
     cs = (d / dl[:, None] * N3).sum(1)
-    g = np.nonzero((u > 1) & (v > 1) & (u < W - 2) & (v < H - 2) & (dl < dep[vi, ui] + .012) & (cs > .12) & (dt[vi, ui] >= 1))[0]
+    g = np.nonzero((u > 1) & (v > 1) & (u < ww - 2) & (v < hh - 2) & (dl < dep[vi, ui] + .012) & (cs > .12) & (dt[vi, ui] >= 1))[0]
     rows = int(np.ceil(len(g) / 1024))                        # cv2.remap wants an image, not a list
     grid = lambda a: np.resize(a[g], (rows, 1024)).astype(np.float32)
     col = cv2.remap(im, grid(u), grid(v), cv2.INTER_CUBIC, borderMode=1).reshape(-1, 3)[:len(g)]
-    off = np.abs(col - BG[vi[g], ui[g]]).max(1)               # close to the background colour: probably background
+    off = np.abs(col - (bg[vi[g], ui[g]] if bg.ndim == 3 else bg)).max(1)     # close to the background colour: probably background
     w = np.where(thin[g], np.clip((off - .10) / .12, 0, 1) ** 2 + 1e-4, np.clip((off - .02) / .05, .05, 1))
-    w = w * np.clip(dt[vi, ui][g] / 3., 0, 1) ** 2 * np.where(edge[vi, ui][g], .03, 1.)
-    front = (1 - face[g]) + face[g] * (np.exp(-(deg[k] / tc.get("face_view_deg", 14.)) ** 2) + .0005)
+    w = w * np.clip(dt[vi, ui][g] / 3., 0, 1) ** 2 * np.where(edge[vi, ui][g], .03, 1.) * gain
+    front = (1 - face[g]) + face[g] * (np.exp(-(dg / tc.get("face_view_deg", 14.)) ** 2) + .0005)
     for j, pw in enumerate((6, 40)):
         wj = cs[g] ** pw * w * front + 1e-9 * w
         A[j][g] += wj[:, None] * col
         S[j][g] += wj
+
+
+for k in range(len(ids)):
+    add_view(tone(crop(frame(k))).astype(np.float32), cv2.distanceTransform((crop(mask(k)) > 0).astype(np.uint8), cv2.DIST_L2, 5),
+             mvp(th[k]), BG, deg[k])
+for x in tc.get("extra", []):                                 # closer renders with their own exact cameras (other elevations,
+    from ttlib import ROOT_OF                                 # look-at height and lens): they outweigh the turntable where they see
+    fx = x["size"] / 2 / np.tan(np.radians(x["fov_deg"]) / 2)
+    oy, n_ = (x["look_y"] - x["base_look_y"]) * 5 / x["dist"], 0
+    for ring in x["rings"]:
+        for az in np.arange(0, 360, ring["step_deg"]):
+            p = ROOT_OF(D) / x["dir"] / x["pattern"].format(ring=ring["name"], az=az)
+            im = cv2.imread(str(p))
+            mk = cv2.imread(str(p.with_name("mask_" + p.name)), 0)
+            if im is None or mk is None:
+                raise SystemExit(f"missing extra view or its mask: {p}")
+            t, e_ = -np.radians(az + cfg["camera"]["front_deg"]), np.radians(ring["elev_deg"])
+            c_, s_, ce, se = np.cos(t), np.sin(t), np.cos(e_), np.sin(e_)
+            Mx = np.eye(4)
+            Mx[:3, :3] = np.array([[1, 0, 0], [0, ce, -se], [0, se, ce]]) @ np.array([[c_, 0, s_], [0, 1, 0], [-s_, 0, c_]])
+            Mx[:3, 3] = Mx[:3, :3] @ [0, -oy, 0]
+            Mx[2, 3] -= 5
+            K = np.zeros((4, 4))
+            K[0, 0], K[1, 1], K[2], K[3] = 2 * fx / x["size"], -2 * fx / x["size"], [0, 0, 2 / 6, 16 / 6], [0, 0, -1, 0]
+            add_view(tone(im).astype(np.float32), cv2.distanceTransform((mk > 0).astype(np.uint8), cv2.DIST_L2, 5),
+                     torch.tensor(K @ Mx, dtype=torch.float32, device=dev), tone(np.array(BG_RGB[::-1], np.float32)[None, None])[0, 0],
+                     (np.degrees(t) + 180) % 360 - 180, x.get("weight", 8.))
+            n_ += 1
+    print(n_, "extra views", flush=True)
 seen = S[0] > 1e-8
 c = A / np.maximum(S, 1e-30)[..., None]
 _, i = cKDTree(P3[seen]).query(P3[~seen], k=12, workers=-1)   # unseen texels: the colour around them in 3D

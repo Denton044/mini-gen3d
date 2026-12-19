@@ -1,0 +1,46 @@
+{
+ "name": "deepwood-scout",
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front.png"
+ },
+ "size": {
+  "height_mm": 34,
+  "base_mm": 25,
+  "base_tex": "rich",
+  "label": "proposed 2026-12-17: Hero Forge's own scale (base 0.99 figure units = 25.7 mm if Hero Forge units are cm), figure about 34 mm to the hood on a 25 mm base; the scenic base is kept, so export scales by the base"
+ },
+ "annotations": {},
+ "stages": {
+  "shape": {
+   "seed": 42
+  },
+  "paint": {
+   "texture_size": 1024
+  },
+  "project": {
+   "enabled": true
+  },
+  "head": {
+   "enabled": true,
+   "orient": "zflip",
+   "transfer_nv": [
+    0.25,
+    0.55
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": false
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000
+  }
+ }
+}

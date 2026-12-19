@@ -1,0 +1,211 @@
+{
+ "renders": {
+  "dir": "runs/deepwood-scout/renders",
+  "pattern": "ring10_az{az:03d}.png",
+  "step_deg": 15,
+  "fov_deg": 22,
+  "elev_deg": 10,
+  "dist": 13,
+  "background": [
+   128,
+   128,
+   128
+  ],
+  "threshold": 10,
+  "source": "Hero Forge load_config=522925923 (Deepwood Scout), three.js renders 1600 px, camera looking at (0, 1.6, 0), 2026-12-17",
+  "sha256": "2524350fb084e3afcec4828036a74d167e138abbbdcf8230e2826411022a256b"
+ },
+ "notes": "Hero Forge 'Deepwood Scout': hooded elf archer, green cloak blown wide behind, blonde wind-blown hair, bow held down at her side, right foot raised on a tree stump, scenic base with moss, mushrooms and a Greek-key rim. 24 renders every 15 degrees at 10 degrees elevation on flat grey; the 35 degree ring and head close-ups in the same folder are for checking only.",
+ "frames": {
+  "first": 0,
+  "last": 23,
+  "step": 1,
+  "top": 0,
+  "side": 0
+ },
+ "camera": {
+  "turn_frames": 24,
+  "centre_y": 800,
+  "front_deg": 15
+ },
+ "crop": [
+  0,
+  0,
+  1600,
+  1600
+ ],
+ "hull": {
+  "box": [
+   [
+    -1.0,
+    -0.85,
+    -1.0
+   ],
+   [
+    1.0,
+    0.8,
+    1.0
+   ]
+  ],
+  "h": 0.004,
+  "rank": 2
+ },
+ "shape": {
+  "seed": 42,
+  "octree": 256
+ },
+ "bust": {
+  "seed": 42,
+  "octree": 256,
+  "view_cut_y": 0.2,
+  "view_half_x": 0.32
+ },
+ "fit": {
+  "reg": 0.5,
+  "iters": 1800,
+  "bust_from_y": 0.22,
+  "scan": "oc.ply"
+ },
+ "merge": {
+  "box": [
+   [
+    -0.66,
+    -0.7,
+    -0.66
+   ],
+   [
+    0.66,
+    0.76,
+    0.66
+   ]
+  ],
+  "h": 0.0035,
+  "floor_y": -0.696,
+  "seam": {
+   "y": 0.3,
+   "width": 0.04
+  },
+  "scenic_base": {
+   "centre": [
+    0.0,
+    0.0
+   ],
+   "r": 0.49,
+   "top": -0.585
+  },
+  "bust_ply": "scanfit.ply",
+  "carve": {
+   "npz": "hull2.npz",
+   "margin": 0.002,
+   "above": 0.3
+  }
+ },
+ "lowpoly": {
+  "figure_tris": 39000,
+  "texture": 2048,
+  "face": {
+   "centre": [
+    0.045,
+    0.615,
+    0.08
+   ],
+   "r": 0.075,
+   "weight": 1.0
+  },
+  "rest_weight": 0.25,
+  "weights": [
+   {
+    "what": "head, hood front, hair",
+    "weight": 0.7,
+    "min": [
+     -0.25,
+     0.5,
+     null
+    ],
+    "max": [
+     0.25,
+     null,
+     null
+    ]
+   },
+   {
+    "what": "hands on the bow, arms, chest",
+    "weight": 0.34,
+    "min": [
+     -0.2,
+     0.25,
+     0.0
+    ],
+    "max": [
+     0.3,
+     0.5,
+     null
+    ]
+   },
+   {
+    "what": "scenic base top (moss, mushrooms, stump)",
+    "weight": 0.15,
+    "min": [
+     null,
+     null,
+     null
+    ],
+    "max": [
+     null,
+     -0.45,
+     null
+    ]
+   }
+  ]
+ },
+ "texture": {
+  "gain": 1.0,
+  "gamma": 1.0,
+  "face_r": 0.075,
+  "face_view_deg": 14,
+  "extra": [
+   {
+    "dir": "runs/deepwood-scout/renders-head",
+    "pattern": "{ring}_az{az:05.1f}.png",
+    "rings": [
+     {
+      "name": "h10",
+      "elev_deg": 10,
+      "step_deg": 15
+     },
+     {
+      "name": "hm15",
+      "elev_deg": -15,
+      "step_deg": 22.5
+     },
+     {
+      "name": "h40",
+      "elev_deg": 40,
+      "step_deg": 22.5
+     }
+    ],
+    "fov_deg": 14.036,
+    "dist": 13,
+    "look_y": 2.4,
+    "base_look_y": 1.6,
+    "size": 2800,
+    "weight": 8
+   }
+  ]
+ },
+ "export": {
+  "eyes_px": {
+   "eye_l_centre": [
+    816.7,
+    290.0
+   ],
+   "eye_r_centre": [
+    860.7,
+    286.7
+   ]
+  },
+  "centre": "torso",
+  "head_r": 0.16,
+  "head_zmin": 0.45
+ }
+}

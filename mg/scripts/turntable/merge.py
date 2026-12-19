@@ -32,7 +32,7 @@ def field(name, level):
 
 S = field("body.ply", mc.get("level"))
 if "bust" in cfg:
-    T, seam = field("bustfit.ply", None), mc["seam"]
+    T, seam = field(mc.get("bust_ply", "bustfit.ply"), None), mc["seam"]     # bust_ply: a scan placed in the figure frame
     w = ss((y - seam["y"]) / seam["width"])
     if "torso" in seam:                                       # a lower, softer seam across the chest
         t = seam["torso"]
@@ -58,6 +58,30 @@ for a in range(0, n[0], 40):
         closed = ndi.maximum_filter1d(ndi.minimum_filter1d(hv, 4, axis=1), 4, axis=1)     # joins links one pixel apart
         s = np.where(ins, np.minimum(closed, hv) - .0008, s)
     S[a:a + 40] = s
+if "carve" in mc:                                             # a finer hull from exact close-up views: what lies outside
+    cv = mc["carve"]                                          # it is not the figure (flakes a scan grew beside the hair)
+    C = np.load(D / cv["npz"])
+    cl, chh, cvol = C["lo"], float(C["h"]), C["vol"]
+    for a in range(0, n[0], 40):
+        g = np.meshgrid((x[a:a + 40, 0, 0] - cl[0]) / chh, (y[0, :, 0] - cl[1]) / chh, (z[0, 0] - cl[2]) / chh, indexing="ij")
+        inb = np.ones(g[0].shape, bool)
+        for q, nn in zip(g, cvol.shape):
+            inb &= (q >= 0) & (q <= nn - 1)
+        hv = ndi.map_coordinates(cvol, g, order=1, mode="nearest") - cv.get("margin", .002)
+        S[a:a + 40] = np.where(inb & (y > cv.get("above", -9)), np.maximum(S[a:a + 40], hv), S[a:a + 40])
+    del C, cvol
+for c in mc.get("close", {}).values():                       # a pocket the models invented (a hood read as a second
+    ci = np.round((np.array(c["centre"]) - lo) / h).astype(int)    # opening): morphological closing inside a soft sphere
+    m_ = int(np.ceil((c["r"] + 2 * c["ball"]) / h))
+    sl = tuple(slice(max(q - m_, 0), min(q + m_ + 1, nn)) for q, nn in zip(ci, n))
+    occ, rb = S[sl] < 0, int(round(c["ball"] / h))
+    bb = np.mgrid[-rb:rb + 1, -rb:rb + 1, -rb:rb + 1]
+    shut = ndi.binary_closing(np.pad(occ, rb + 1), (bb ** 2).sum(0) <= rb * rb)[(slice(rb + 1, -rb - 1),) * 3]
+    Sc = ndi.gaussian_filter(((ndi.distance_transform_edt(~shut) - ndi.distance_transform_edt(shut)) * h).astype(np.float32), 1.5)
+    dc = np.sqrt((x[sl[0]] - c["centre"][0]) ** 2 + (y[:, sl[1]] - c["centre"][1]) ** 2 + (z[:, :, sl[2]] - c["centre"][2]) ** 2)
+    w = ss((c["r"] - dc) / (.4 * c["r"]))
+    S[sl] = S[sl] * (1 - w) + np.minimum(S[sl], Sc) * w
+    print("closed", int((shut & ~occ).sum()), "voxels near", c["centre"], flush=True)
 S = np.maximum(S, floor - y)
 if "feet" in mc:                                              # a scenic base in the footage: below the ankles keep the boots only
     ft = mc["feet"]
@@ -79,6 +103,23 @@ if "feet" in mc:                                              # a scenic base in
         under = yy < ft["ref"]
         S[:, under, :] = np.minimum(np.maximum(S[:, under, :], sec[:, None, :] - ft.get("margin", .006)), sec[:, None, :])
         S = np.maximum(S, floor - y)
+if "base" in mc:                                              # another character's scenic base under this figure (zombie-pair)
+    from ttlib import ROOT_OF
+    bc = mc["base"]
+    B = np.load(ROOT_OF(D) / bc["npz"])
+    sc, a = bc["scale"], np.radians(bc.get("rot_deg", 0))
+    ca, sa = np.cos(a), np.sin(a)
+    for i0 in range(0, n[0], 40):
+        xx, yy, zz = x[i0:i0 + 40], y, z
+        u, w = (xx - bc["at"][0]) / sc, (zz - bc["at"][1]) / sc        # into the old base's frame, turned by -rot
+        xo, zo = ca * u + sa * w + B["centre"][0], -sa * u + ca * w + B["centre"][1]
+        gx = (xo - B["ax"][0]) / (B["ax"][1] - B["ax"][0])
+        gz = (zo - B["az"][0]) / (B["az"][1] - B["az"][0])
+        Gf = np.nan_to_num(B["G"], nan=float(B["rim_top"]))
+        g = ndi.map_coordinates(Gf, [gz[:, 0, :], gx[:, 0, :]], order=1, mode="nearest")[:, None, :] * sc + bc.get("dy", 0)
+        rad = np.hypot(xo - B["centre"][0], zo - B["centre"][1])[:, 0:1, :] * sc - float(B["r"]) * sc
+        sb_ = np.maximum(yy - g, rad)
+        S[i0:i0 + 40] = np.minimum(S[i0:i0 + 40], np.maximum(sb_, floor - yy))
 if "scenic_base" in mc:                                       # keep the footage's base: its sculpted top on a clean rim
     sb = mc["scenic_base"]                                    # (the black rim drops out of the masks, so its sides and
     rad = np.sqrt((x[:, 0, :] - sb["centre"][0]) ** 2 + (z[:, 0, :] - sb["centre"][1]) ** 2)[:, None, :] - sb["r"]

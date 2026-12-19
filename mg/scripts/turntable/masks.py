@@ -13,6 +13,14 @@ from ttlib import context, frame_ids
 
 cfg, D = context()
 fr = cfg["frames"]
+if cfg.get("figure", {}).get("from"):
+    from split import split_masks                     # one of several figures: cut its masks from the shared run
+    split_masks(cfg, D)
+    raise SystemExit(0)
+if "renders" in cfg:
+    from renders import render_masks                  # still renders with a known camera, not a recording
+    render_masks(cfg, D)
+    raise SystemExit(0)
 IDS = frame_ids(fr)
 (D / "fr").mkdir(parents=True, exist_ok=True)
 (D / "mk").mkdir(exist_ok=True)

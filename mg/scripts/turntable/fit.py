@@ -138,8 +138,30 @@ def fit_bust():
     return f"bust IoU {iou(cat(V2), F, P, M, rows)} strain p99 {p99:.3f}"
 
 
+def fit_scan():
+    """A photogrammetry scan already placed in the figure frame (data/<fit.scan>) replaces everything above
+    bust_from_y: its solver guessed the lens, so it is a little out of proportion; the same similarity and stiff
+    bend pull it onto the exact views -> scanfit.ply."""
+    yc = fc["bust_from_y"]
+    body, b = trimesh.load(D / "body.ply", process=False), trimesh.load(D / fc["scan"], process=False)
+    b.update_faces((b.vertices[b.faces][:, :, 1] > yc - .05).all(1))
+    b.remove_unreferenced_vertices()
+    BV, BF = np.array(body.vertices), np.array(body.faces)
+    up = BV[:, 1] > yc
+    V, RV = tensor(b.vertices), tensor(BV)
+    F = torch.cat([tensor(b.faces, torch.int32), tensor(BF[~up[BF].any(1)], torch.int32) + len(V)])
+    cat, rows = lambda V: torch.cat([V, RV]), [int(to_px(m, [0, yc - .06, 0])[1]) for m in P]
+    print("scan: placed IoU", iou(cat(V), F, P, M, rows), flush=True)
+    V1 = similarity(V, V.mean(0), F, cat, rows, 500, .002, .7, (1, 15, 41))
+    print("scan: similarity IoU", iou(cat(V1), F, P, M, rows), flush=True)
+    others = tensor(np.array(body.visual.vertex_colors)[:, :3] / 255.)
+    V2, col, p99 = stiff(V1, tensor(b.edges_unique, torch.int64), F, cat, others, rows, (3, 6, 12))
+    save(V2, b.faces, col, "scanfit.ply")
+    return f"scan IoU {iou(cat(V2), F, P, M, rows)} strain p99 {p99:.3f}"
+
+
 t0, out = time.time(), []
-for part, fn in (("body", fit_body), ("bust", fit_bust)):
+for part, fn in (("body", fit_body), ("bust", fit_bust), ("scan", fit_scan)):
     if part == sys.argv[1]:
         rng = np.random.default_rng(0)
         torch.manual_seed(0)

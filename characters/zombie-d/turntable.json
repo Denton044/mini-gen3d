@@ -1,0 +1,336 @@
+{
+ "video": "runs/zombie-d/turntable.mov",
+ "video_sha256": "021bbd386ce2bcbb4158d96a037107be61aa7892cbb4dd3cbd78b5c57add2b68",
+ "notes": "Screen recording 884x644, 54.3 fps, 524 frames, about 1.15 turns (frame 0 looks like frame 452). Painted hunched zombie, wide stance, arms hanging and spread, long lank hair, ragged brown tunic with rope belt, leg wraps; no base, floor shadow. Window selection marks at the frame edges from about frame 450.",
+ "frames": {
+  "first": 0,
+  "last": 500,
+  "step": 3,
+  "top": 6,
+  "side": 6,
+  "bottom": 636
+ },
+ "camera": {
+  "turn_frames": 452,
+  "centre_y": 322,
+  "spin": "auto",
+  "front_deg": 116,
+  "start": {
+   "f": 1500,
+   "elev": 0.3,
+   "cx": 350
+  }
+ },
+ "crop": [
+  6,
+  6,
+  872,
+  630
+ ],
+ "hull": {
+  "box": [
+   [
+    -0.85,
+    -0.95,
+    -0.85
+   ],
+   [
+    0.85,
+    0.82,
+    0.85
+   ]
+  ],
+  "h": 0.0045
+ },
+ "shape": {
+  "seed": 42,
+  "octree": 256
+ },
+ "bust": {
+  "seed": 42,
+  "octree": 256,
+  "view_cut_y": 0.2,
+  "view_half_x": 0.42
+ },
+ "fit": {
+  "reg": 0.5,
+  "iters": 1800,
+  "bust_from_y": 0.22
+ },
+ "merge": {
+  "box": [
+   [
+    -0.5216,
+    -0.8316,
+    -0.5166
+   ],
+   [
+    0.5136,
+    0.76,
+    0.5186
+   ]
+  ],
+  "h": 0.003,
+  "floor_y": -0.8166,
+  "seam": {
+   "y": 0.3,
+   "width": 0.04
+  },
+  "base": {
+   "npz": "runs/zombie-pair/base/base.npz",
+   "scale": 1.32,
+   "rot_deg": -20,
+   "at": [
+    -0.004,
+    0.001
+   ],
+   "dy": -0.15
+  },
+  "scenic_base": {
+   "centre": [
+    -0.004,
+    0.001
+   ],
+   "r": 0.5016,
+   "top": -0.6648
+  }
+ },
+ "lowpoly": {
+  "figure_tris": 39000,
+  "texture": 2048,
+  "face": {
+   "centre": [
+    0.0,
+    0.57,
+    0.31
+   ],
+   "r": 0.09,
+   "weight": 1.0
+  },
+  "rest_weight": 0.25,
+  "weights": [
+   {
+    "what": "head, hair",
+    "weight": 0.42,
+    "min": [
+     -0.2,
+     0.42,
+     0.0
+    ],
+    "max": [
+     0.2,
+     null,
+     null
+    ]
+   },
+   {
+    "what": "chest, belt skulls",
+    "weight": 0.34,
+    "min": [
+     -0.25,
+     0.0,
+     0.0
+    ],
+    "max": [
+     0.25,
+     0.42,
+     null
+    ]
+   },
+   {
+    "what": "right hand",
+    "weight": 0.4,
+    "min": [
+     null,
+     -0.1,
+     null
+    ],
+    "max": [
+     -0.3,
+     0.2,
+     null
+    ]
+   },
+   {
+    "what": "left hand",
+    "weight": 0.4,
+    "min": [
+     0.28,
+     -0.1,
+     null
+    ],
+    "max": [
+     null,
+     0.2,
+     null
+    ]
+   },
+   {
+    "what": "scenic base top",
+    "weight": 0.2,
+    "min": [
+     null,
+     null,
+     null
+    ],
+    "max": [
+     null,
+     -0.6,
+     null
+    ]
+   }
+  ]
+ },
+ "texture": {
+  "gain": 1.3,
+  "gamma": 0.8,
+  "face_r": 0.09,
+  "face_view_deg": 14
+ },
+ "export": {
+  "eyes_px": {
+   "eye_l_centre": [
+    371.0,
+    77.5
+   ],
+   "eye_r_centre": [
+    348.5,
+    92.0
+   ]
+  },
+  "centre": "torso",
+  "head_r": 0.18,
+  "head_zmin": 0.45
+ },
+ "paint": {
+  "palette": "runs/zombie-pair/base/palette.npz",
+  "regions": [],
+  "keep_figure": true,
+  "rim": [
+   40,
+   46,
+   52
+  ],
+  "grey": {
+   "shapes": [
+    {
+     "box": {
+      "min": [
+       -0.19,
+       0.2,
+       -0.3
+      ],
+      "max": [
+       0.19,
+       0.66,
+       0.3
+      ]
+     }
+    },
+    {
+     "box": {
+      "min": [
+       -0.3,
+       -0.3,
+       -0.35
+      ],
+      "max": [
+       0.3,
+       0.2,
+       0.35
+      ]
+     }
+    },
+    {
+     "box": {
+      "min": [
+       -0.17,
+       -0.46,
+       -0.35
+      ],
+      "max": [
+       0.1,
+       -0.3,
+       0.35
+      ]
+     }
+    }
+   ],
+   "always": [
+    {
+     "box": {
+      "min": [
+       -0.17,
+       0.24,
+       -0.3
+      ],
+      "max": [
+       0.17,
+       0.62,
+       0.0
+      ]
+     }
+    }
+   ],
+   "keep": [
+    {
+     "box": {
+      "min": [
+       -0.3,
+       0.175,
+       -0.35
+      ],
+      "max": [
+       0.3,
+       0.245,
+       0.35
+      ]
+     }
+    },
+    {
+     "box": {
+      "min": [
+       -0.22,
+       0.47,
+       0.12
+      ],
+      "max": [
+       0.22,
+       null,
+       null
+      ]
+     }
+    },
+    {
+     "box": {
+      "min": [
+       null,
+       0.6,
+       0.03
+      ],
+      "max": [
+       null,
+       null,
+       null
+      ]
+     }
+    },
+    {
+     "ellipsoid": [
+      0.0,
+      0.46,
+      0.2,
+      0.1,
+      0.14,
+      0.12
+     ]
+    }
+   ],
+   "skin_lum": 0.47,
+   "gain": 0.9,
+   "lift": 25,
+   "smooth": 40
+  },
+  "edge_wobble": 0.025
+ }
+}
