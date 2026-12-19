@@ -1,0 +1,46 @@
+{
+ "name": "scholar",
+ "size": {
+  "height_mm": 36.3,
+  "base_mm": 32,
+  "base_tex": "rich",
+  "label": "user 2026-12-18: 32 mm base; 32 mm feet-to-crown proposed (standard elf) = 36.3 mm to the trident tip, the build scales by the overall height"
+ },
+ "annotations": {},
+ "stages": {
+  "shape": {
+   "seed": 42
+  },
+  "paint": {
+   "texture_size": 1024
+  },
+  "project": {
+   "enabled": true
+  },
+  "head": {
+   "enabled": true,
+   "orient": "zflip",
+   "transfer_nv": [
+    0.25,
+    0.55
+   ]
+  },
+  "cleanup": {
+   "smooth": {
+    "lambda": 0.5,
+    "iter": 4
+   },
+   "hair": {
+    "enabled": false
+   }
+  },
+  "export": {
+   "target_tris": 39500,
+   "max_tris": 40000
+  }
+ },
+ "brief": "brief.md",
+ "refs": {
+  "front": "refs/front.png"
+ }
+}

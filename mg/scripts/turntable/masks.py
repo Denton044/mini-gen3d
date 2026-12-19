@@ -57,6 +57,11 @@ for j, (i, f, a) in enumerate(zip(IDS, F, A)):
     near = cv2.dilate((a > 110).astype(np.uint8), np.ones((25, 25))) > 0
     m = (a > 110) | ((df > 14) & (sat > 22) & near) | ((df > 26) & near)
     m &= ~((df < 5) & (a < 200))
+    if fr.get("grow_above"):                             # dark thin props isnet drops (scholar's trident in the back views)
+        cand = df > 12                                   # background noise is about 2-6 here
+        cand[fr["grow_above"]:] = 0                      # not into the floor shadow
+        k, l = cv2.connectedComponents((cand | m).astype(np.uint8))
+        m = np.isin(l, np.unique(l[m & (l > 0)]))
     s = fr.get("side", 8)
     m[:fr.get("top", 0)] = 0
     m[:, :s] = 0

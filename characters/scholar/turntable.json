@@ -1,0 +1,160 @@
+{
+ "video": "runs/scholar/turntable.mov",
+ "video_sha256": "f1566675083e8ce1edf9a847d567c3f39763dc637bf5b2ce4781ea9f219f03e9",
+ "notes": "Screen recording 736x798, 56.7 fps, 836 frames, about 1.75 turns (frame 30 looks like frame 509). Sea elf scholar hero: long pale-teal hair, gold-and-teal armour, glowing chest gem, long blue robe/cloak with red lining and patterned hem, long double-ended trident held in her right hand. No base, floor shadow; light bar at the bottom edge. Window selection marks from about frame 750. Full pipeline.",
+ "frames": {
+  "first": 0,
+  "last": 540,
+  "step": 3,
+  "top": 6,
+  "side": 6,
+  "bottom": 780,
+  "grow_above": 715
+ },
+ "camera": {
+  "turn_frames": 478,
+  "centre_y": 399,
+  "spin": "auto",
+  "front_deg": 138,
+  "start": {
+   "f": 1500,
+   "elev": 0.3,
+   "cx": 368
+  }
+ },
+ "crop": [
+  6,
+  6,
+  730,
+  780
+ ],
+ "hull": {
+  "box": [
+   [
+    -1.05,
+    -1.15,
+    -1.05
+   ],
+   [
+    1.05,
+    1.15,
+    1.05
+   ]
+  ],
+  "h": 0.0055
+ },
+ "shape": {
+  "seed": 42,
+  "octree": 256
+ },
+ "bust": {
+  "seed": 42,
+  "octree": 256,
+  "view_cut_y": 0.2,
+  "view_half_x": 0.4
+ },
+ "fit": {
+  "reg": 0.5,
+  "iters": 1800,
+  "bust_from_y": 0.3
+ },
+ "merge": {
+  "box": [
+   [
+    -1.0,
+    -1.13,
+    -0.6
+   ],
+   [
+    1.0,
+    1.1,
+    0.6
+   ]
+  ],
+  "h": 0.003,
+  "floor_y": -1.08,
+  "seam": {
+   "y": 0.34,
+   "width": 0.04
+  }
+ },
+ "lowpoly": {
+  "figure_tris": 39000,
+  "texture": 2048,
+  "face": {
+   "centre": [
+    0.068,
+    0.49,
+    0.13
+   ],
+   "r": 0.075,
+   "weight": 1.0
+  },
+  "rest_weight": 0.25,
+  "weights": [
+   {
+    "what": "head, hair, braids",
+    "weight": 0.42,
+    "min": [
+     -0.1,
+     0.4,
+     null
+    ],
+    "max": [
+     0.24,
+     null,
+     null
+    ]
+   },
+   {
+    "what": "trident head and shaft",
+    "weight": 0.4,
+    "min": [
+     null,
+     null,
+     null
+    ],
+    "max": [
+     -0.22,
+     null,
+     null
+    ]
+   },
+   {
+    "what": "chest, gem, pauldrons",
+    "weight": 0.36,
+    "min": [
+     null,
+     0.22,
+     null
+    ],
+    "max": [
+     null,
+     0.42,
+     null
+    ]
+   }
+  ]
+ },
+ "texture": {
+  "gain": 1.3,
+  "gamma": 0.8,
+  "face_r": 0.09,
+  "face_view_deg": 14
+ },
+ "export": {
+  "eyes_px": {
+   "eye_l_centre": [
+    392.0,
+    186.0
+   ],
+   "eye_r_centre": [
+    373.5,
+    186.0
+   ]
+  },
+  "centre": "torso",
+  "head_r": 0.13,
+  "head_zmin": 0.38
+ }
+}

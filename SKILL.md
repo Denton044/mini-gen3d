@@ -284,6 +284,17 @@ Lessons (zombie, 2026-12-17: rock slab beside a foot, feet at two heights):
 - Timed with `mg clock`: masks 3 min, camera 1.5 min, hull 5.5 min, the two shape runs 38 min, fits 6 min,
   merge, texture and export about 2 min.
 
+Lessons (scholar, 2026-12-18: a dark trident held out beside a cloaked figure, dark background):
+
+- isnet dropped the dark trident in the back views, and the background-difference rescue only looks within 25 px
+  of the isnet mask, so the trident was carved out of the hull (IoU 0.923, the body itself fine). Find such gaps by
+  rendering the hull against the masks for the worst frames. `frames.grow_above` (an image row above the floor
+  shadow) lets background-difference pixels (df > 12; background noise was 2-6) that touch the mask join it: hull
+  IoU 0.949, trident in every frame.
+- `size.height_mm` scales the overall height. A prop above the head (trident tip) shrinks the figure: set height_mm
+  to 32 x (top - floor) / (crown - floor) for 32 mm feet-to-crown (36.3 mm here).
+- A prop inside the bust views pulls the bust IoU down (0.89); the face was still good in clay.
+
 ## Draft mode: faster turntable builds, lower quality (depth-horror, reaver, 2026-12-18)
 
 **Only when the user asks for it.** The full pipeline above is the default; never switch to draft on your own.

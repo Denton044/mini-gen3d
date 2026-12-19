@@ -17,7 +17,7 @@
   "notes": {"type": "string"},
   "frames": {"type": "object", "additionalProperties": false, "required": ["first", "last"], "properties": {
    "first": {"type": "integer"}, "last": {"type": "integer", "description": "a little more than one full turn after first"}, "step": {"type": "integer"},
-   "top": {"type": "integer"}, "side": {"type": "integer"}, "bottom": {"type": "integer", "description": "border rows and columns with window decoration are outside these"}}},
+   "top": {"type": "integer"}, "side": {"type": "integer"}, "bottom": {"type": "integer", "description": "border rows and columns with window decoration are outside these"}, "grow_above": {"type": "integer", "description": "dark thin props the cut-out model drops (a trident against a dark background): background-difference pieces touching the mask join it, above this image row (keep the floor shadow below it)"}}},
   "camera": {"type": "object", "additionalProperties": false, "required": ["turn_frames", "centre_y", "front_deg"], "properties": {
    "turn_frames": {"type": "number", "description": "frames per turn, roughly: mg turntable prints the measured periods"},
    "centre_y": {"type": "number", "description": "image row the camera points at, normally half the height: it cannot be solved from the tracks"},
