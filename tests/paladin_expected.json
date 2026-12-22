@@ -1,9 +1,9 @@
 {
- "note": "Outputs of `mg run paladin all` from the cache. They equal the face-study-01 files (F p3-face, G1, blender round 01 pass 8, export-preview) byte for byte, checked 2026-12-14.",
+ "note": "Outputs of `mg run paladin all` from the cache, taken 2026-12-22. Until 2026-12-21 they equalled the face-study-01 files byte for byte; the fit_camera.py outline fix (overlapping triangles no longer cancel) then moved the camera slightly. Checked by rebuilding with only the old outline code put back: all four old hashes matched, so nothing else changed the result. Outline match with the art went from 0.786 to 0.802 (front) and from 0.796 to 0.838 (back).",
  "sha256": {
-  "project/p3-face/basecolor.png": "eedadec7367116a3189366d1adbd636c7d59f7ae369cc55a162f22860a5a4e00",
-  "head/transfer/basecolor.png": "b28603067444957d126310322f629f7f28704e3f6349525749399299ca2144a3",
-  "cleanup/hair/basecolor.png": "cfa1a0fedd6d5029abe855230ddf52b430e34d20a68ae25738dc92b08bafa0c8",
-  "export/paladin-tabletop-png.glb": "acbe1e05ae57394a92f256f942210a3c679e580ef675d730fe1f81c450210dd2"
+  "project/p3-face/basecolor.png": "bc834e69bbb1f54fc3b29c7ae871e3cfa9a15d58180dc1bcecc9d674cdcbb0fc",
+  "head/transfer/basecolor.png": "45d1b9569a261d315858373861caddcad34c2f91dbe0f3d882b28d7ce9b1016b",
+  "cleanup/hair/basecolor.png": "b9caaed78a6713656b70d2422c1a67997f509af7f28f048ef406ae9256d84aa2",
+  "export/paladin-tabletop-png.glb": "6c5305d41b92e15c92d805149f0f3281fc79f8e4e045dfc4b7242e3fb7d1b5e6"
  }
 }

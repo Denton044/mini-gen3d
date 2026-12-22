@@ -1,4 +1,7 @@
-"""Rebuild the paladin from its cache and compare with the face-study files (slow: about 2 minutes, needs Blender).
+"""Rebuild the paladin from its cache and compare with the recorded outputs (slow: about 90 s, needs Blender).
+
+The hashes and where they come from are in paladin_expected.json. Update them only after finding which change moved the
+result (rebuild with that one change undone: the old hashes must match) and comparing old and new renders.
 
     uv run pytest -m slow
 """

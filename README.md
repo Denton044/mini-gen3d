@@ -48,5 +48,5 @@ It needs the Hunyuan environment for every step, not only for inference, and thr
 
 ```sh
 uv run pytest                                # schemas and derived values (fast)
-uv run pytest -m slow -o addopts=""          # rebuild the paladin and compare with the pilot's files byte for byte
+uv run pytest -m slow -o addopts=""          # rebuild the paladin and compare with the recorded files byte for byte
 ```
