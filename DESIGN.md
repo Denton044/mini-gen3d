@@ -71,6 +71,8 @@ model.
 
 - `mg run paladin all` from the cache reproduces face study variant F's projection, G1's head paint, Blender round
   01 pass 8's texture and the export preview GLB byte for byte (`tests/test_paladin_repro.py`, slow, 90 s).
+  Since the `fit_camera.py` outline fix of 2026-12-21 it reproduces its own recorded outputs instead: the camera moved
+  slightly (front outline match 0.786 to 0.802, back 0.796 to 0.838); with the old outline code the study files still match.
 - The export passes the mirrored Tabletop checks: 39,500 triangles, 3,385,500 bytes.
 - `mg annotate`, `mg judge` and `mg compare` produce their sheets for the paladin.
 - Shape, paint and head-paint inference through `mg run`, with every derived value computed (no overrides):
