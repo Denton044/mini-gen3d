@@ -34,14 +34,25 @@ def shape(char, force=False, label=None):
             r.finish({"shape": r.dir / "shape.glb"}, notes=f"cache {sc['cache']}")
         return r
     f, b = char.ref("shape_front", "front"), char.ref("shape_back", "back")
-    r = Run(char, "shape", sc, [x for x in (f, b) if x], ["hunyuan/hy_run.py"], force, label)
+    # Side views (Hunyuan's convention: left = the figure's own left side, nose to image left). Shape input only:
+    # nothing else reads them. Absent ones add no input, so existing run keys are unchanged.
+    sides = {"left": char.ref("shape_left"), "right": char.ref("shape_right")}
+    # With a side view (3-4 views) attention memory reaches 26-35 GB on a 36 GB Mac, so run through
+    # turntable/hy_chunk.py (query-chunked attention, same maths), as mg turntable does. 1-2 view runs fit without it
+    # and keep their command and run key unchanged, so they stay reproducible.
+    chunk = any(sides.values()) and sc.get("preset") != "single"
+    scripts = ["hunyuan/hy_run.py"] + (["turntable/hy_chunk.py"] if chunk else [])
+    r = Run(char, "shape", sc, [x for x in (f, b, *sides.values()) if x], scripts, force, label)
     if not r.reused:
-        cmd = [hunyuan_python(), script("hunyuan/hy_run.py"), r.dir, "--front", f, "--skip-paint",
+        cmd = [hunyuan_python(), *([script("turntable/hy_chunk.py")] if chunk else []), script("hunyuan/hy_run.py"),
+               r.dir, "--front", f, "--skip-paint",
                "--seed", sc.get("seed", 42), "--raster", sc.get("raster", "mtl")]
         if sc.get("preset"):
             cmd += ["--shape-preset", sc["preset"]]
-        if b and sc.get("preset") != "single":
-            cmd += ["--back", b]
+        if sc.get("preset") != "single":
+            for v, p in (("back", b), *sides.items()):
+                if p:
+                    cmd += [f"--{v}", p]
         r.sh(cmd, heavy=True)
         r.finish({"shape": r.dir / "shape.glb"})
     return r
@@ -330,8 +341,13 @@ def export(char, force=False, label=None):
           "--head-r", dv["protect_head_r"], "--head-zmin", dv["protect_head_zmin"]])
     from .turntable import shrink
     glb = shrink(r, r.dir / f"{char.name}-tabletop.glb", sc.get("max_mb", 4.5))
+    # front_plus_z compares the eyes with a head centre. Use this model's own (the fit's protect_head_blender, Blender
+    # x, y, z -> master glTF x, z, -y): the shape model recentres each mesh, so the paladin's fixed default can fall
+    # outside another head. Without a derived centre, verify_glb.py keeps its default. Arguments are not in the run key.
+    hb = dv.get("protect_head_blender")
+    head = [_csv([hb[0], hb[2], -hb[1]])] if hb else []
     out = r.sh([py(), script("verify/verify_glb.py"), glb, r.dir / "build.json", fd / "fit-front" / "landmarks3d.json",
-                r.dir / "verify.json"])
+                r.dir / "verify.json", *head])
     ok = "all_pass True" in out
     r.finish({"glb": glb, "verify": r.dir / "verify.json", "build": r.dir / "build.json"},
              notes={"all_pass": ok, "summary": out.strip().split("\n")[-1]})
@@ -375,7 +391,8 @@ def judge(char, glb=None, flat=False, force=False, label=None):
     tmpl = {"stage": "cleanup", "pass": label or r.dir.name, "judge": "", "blind": False, "compared_to": "",
             "better": [], "defects": [], "verdict": "continue", "notes": f"model {glb}" + (" (flat-colour test)" if flat else "")}
     json.dump(tmpl, open(r.dir / "critique.template.json", "w"), indent=1)
-    r.finish({"sheet_head": r.dir / "sheet-head.png", "sheet_full": r.dir / "sheet-full.png"})
+    r.finish({"sheet_head": r.dir / "sheet-head.png", "sheet_full": r.dir / "sheet-full.png",
+              "sheet_game": r.dir / "sheet-game.png"})
     return r
 
 

@@ -9,6 +9,7 @@ Conventions (shared by every variant so crops are comparable):
 - Orthographic cameras aimed at the head centre; 1024 x 1024; ortho_scale = head size. Elevation 0 except 'rear'
   (0) and the gameplay proxy (45 deg). Azimuth 0 = camera on -Y looking at the front. Positive azimuth turns the
   camera toward the figure's left (Blender +X side... see camera-map.json for exact matrices).
+- 'game1' to 'game4' = Tabletop's opening camera (51.6 deg down), azimuth 34.4 and every 90 deg from there.
 - 'face' view = azimuth/elevation/roll given by --face az,el,roll (defaults to the reference view) so the head
   tilt is kept: the camera rolls with the head, it never straightens the face.
 - Colour management: view transform Standard, look None, exposure 0, gamma 1 (no AgX/Filmic tone curve).
@@ -122,6 +123,10 @@ def set_mode(mode):
 
 VIEWS = {"ref": (0, 0, 0), "face": (face_az, face_el, face_roll), "l34": (-45, 0, 0), "r34": (45, 0, 0),
          "lprof": (-90, 0, 0), "rprof": (90, 0, 0), "rear": (180, 0, 0)}
+# What a player sees: Tabletop's camera opens at pitch 0.9 rad, yaw 0.6 rad (client/src/Table/OrbitCamera.cs). Minis
+# face any way on the table, so the same height is seen from four sides.
+GAME_EL, GAME_AZ = math.degrees(0.9), math.degrees(0.6)
+VIEWS.update({f"game{i + 1}": (GAME_AZ + 90 * i, GAME_EL, 0) for i in range(4)})
 
 
 def aim(az, el, roll, target, dist, scale):

@@ -1,7 +1,10 @@
 """Frames of the recording -> fr/, figure masks -> mk/ (isnet) and mk/c* (isnet + background difference), bg.png, masks.jpg.
 
 isnet alone loses chain links and sword tips; the difference from the static background brings them back. The
-background is the median of each pixel over the frames where it is clearly outside the figure."""
+background is the median of each pixel over the frames where it is clearly outside the figure.
+
+frames.mask_video: the masks are read from a silhouette pass instead (same frames, figure brighter than 110), for
+a figure the cut-out model cannot separate (a black horse on the viewer's dark background)."""
 import warnings
 
 import cv2
@@ -9,7 +12,7 @@ import numpy as np
 from PIL import Image
 from rembg import new_session, remove
 
-from ttlib import context, frame_ids
+from ttlib import ROOT_OF, context, frame_ids
 
 cfg, D = context()
 fr = cfg["frames"]
@@ -35,9 +38,26 @@ while True:
     i += 1
 if len(F) != len(IDS):
     raise SystemExit(f"the recording has {i} frames, frames.last is {fr['last']}")
-F, A, ses = np.array(F), [], new_session("isnet-general-use")
+F, A = np.array(F), []
+exact = fr.get("mask_video")                         # a second pass of the same turn with the figure in one flat bright colour
+if exact:
+    cap, S, i = cv2.VideoCapture(str(ROOT_OF(D) / exact)), {}, 0
+    while True:
+        ok, f = cap.read()
+        if not ok:
+            break
+        if i in want:
+            S[i] = ((f.max(2) > 110) * 255).astype(np.uint8)
+        i += 1
+    if len(S) != len(IDS) or S[IDS[0]].shape != F[0].shape[:2]:
+        raise SystemExit(f"frames.mask_video has {i} frames of {f.shape[1::-1] if i else None}: it must match the recording")
+ses = None if exact else new_session("isnet-general-use")
 for i, f in zip(IDS, F):
     cv2.imwrite(str(D / f"fr/{i:04d}.png"), f)
+    if exact:
+        A.append(S[i])
+        cv2.imwrite(str(D / f"mk/{i:04d}.png"), S[i])
+        continue
     x = cv2.resize(f, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
     a = np.array(remove(Image.fromarray(x[..., ::-1]), session=ses, only_mask=True))
     a = cv2.resize(a, (f.shape[1], f.shape[0]), interpolation=cv2.INTER_AREA)
@@ -65,6 +85,8 @@ for j, (i, f, a) in enumerate(zip(IDS, F, A)):
     near = cv2.dilate((a > 110).astype(np.uint8), np.ones((25, 25))) > 0
     m = (a > 110) | ((df > 14) & (sat > 22) & near) | ((df > 26) & near)
     m &= ~((df < 5) & (a < 200))
+    if exact:
+        m = a > 110
     if fr.get("grow_above"):                             # dark thin props isnet drops (scholar's trident in the back views)
         cand = df > 12                                   # background noise is about 2-6 here
         cand[fr["grow_above"]:] = 0                      # not into the floor shadow

@@ -2,7 +2,7 @@
 
     Blender --background --python tabletop_build.py -- <master.glb> <export_dir>
         [--height-mm 32] [--base-mm 25] [--target 39500] [--max 40000] [--earth-step 0.9] [--sink-mm 0.2]
-        [--base-tex plain|rich] [--centre feet|torso] [--name paladin] [--face x,z,rx,rz] [--head x,y,z] [--head-r 0.26] [--head-zmin 0.66]
+        [--base-tex plain|rich] [--centre feet|torso|ground] [--base-mm 60x35 for an oval, long axis front to back] [--name paladin] [--face x,z,rx,rz] [--head x,y,z] [--head-r 0.26] [--head-zmin 0.66]
 
 Character values (all in the master's Blender frame, Z up, figure faces -Y; mg derives them from the landmarks,
 the defaults are the paladin's): --name prefixes every output and object; --face is the face ellipse (x, z centre
@@ -39,7 +39,10 @@ import numpy as np
 argv = sys.argv[sys.argv.index("--") + 1:]
 master, outd = argv[0], Path(argv[1])
 opt = lambda k, d: type(d)(argv[argv.index(k) + 1]) if k in argv else d
-HEIGHT, BASE, TARGET, MAX = opt("--height-mm", 32.0), opt("--base-mm", 25.0), opt("--target", 39500), opt("--max", 40000)
+HEIGHT, TARGET, MAX = opt("--height-mm", 32.0), opt("--target", 39500), opt("--max", 40000)
+BASE = [float(v) for v in opt("--base-mm", "25").split("x")]   # one number: round; LENxWID: oval, length front to back
+BASE = BASE[0] if len(BASE) == 1 else BASE
+RXB, RYB = (BASE[1] / 2, BASE[0] / 2) if isinstance(BASE, list) else (BASE / 2, BASE / 2)   # half sizes along x and y
 STEP = opt("--earth-step", 0.9)
 BASE_TEX = opt("--base-tex", "plain")
 NAME = opt("--name", "paladin")
@@ -51,7 +54,7 @@ HEAD_ZMIN = opt("--head-zmin", 0.66)
 SINK = opt("--sink-mm", 0.2)  # soles this far below the earth top: the coarse earth dips up to 0.35 mm under them
 CENTRE = opt("--centre", "feet")
 SCENIC = _f("--scenic", "0,0,0") if "--scenic" in argv else None  # master x, y, radius: the figure carries its own base
-assert CENTRE in ("feet", "torso"), CENTRE
+assert CENTRE in ("feet", "torso", "ground"), CENTRE
 outd.mkdir(parents=True, exist_ok=True)
 t0 = time.time()
 log = {"master": master, "height_mm": HEIGHT, "base_mm": BASE, "target_tris": TARGET, "max_tris": MAX,
@@ -104,12 +107,30 @@ if CENTRE == "torso":  # wide stances: torso (45 to 75 % of the height; the medi
     for back in np.linspace(0, 1, 201):  # moved back towards the feet only until every sole is on the flat top
         mid = torso * (1 - back) + back * (centres[0] + centres[1]) / 2
         reach = float(np.linalg.norm((soles - mid) * k, axis=1).max())
-        if reach <= BASE / 2 - 0.75:
+        if reach <= min(RXB, RYB) - 0.75:
             break
     log["centring"] = {"torso_offset_mm": ((torso - mid) * k).round(2).tolist(), "foot_max_radius_mm": round(reach, 2)}
+if CENTRE == "ground":  # many feet (a mount): every patch touching the ground is a footprint, their bounds' centre the base's
+    cell = np.floor(low[:, :2] / 0.03).astype(int)
+    todo, feet = {tuple(c) for c in cell}, []
+    while todo:
+        grp, stack = set(), [todo.pop()]
+        while stack:
+            c = stack.pop()
+            grp.add(c)
+            for d in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+                n = (c[0] + d[0], c[1] + d[1])
+                if n in todo:
+                    todo.remove(n)
+                    stack.append(n)
+        feet.append(low[[tuple(c) in grp for c in cell]])
+    mid = (low[:, :2].min(0) + low[:, :2].max(0)) / 2
+    edge = float(np.hypot((low[:, 0] - mid[0]) * k / (RXB - 0.75), (low[:, 1] - mid[1]) * k / (RYB - 0.75)).max())
+    assert edge <= 1, f"the feet reach {edge:.2f} of the way to the base's edge and beyond"
+    log["centring"] = {"ground_patches": len(feet), "feet_reach_of_base_top": round(edge, 3)}
 G = 4.0
 if SCENIC:  # its own round base: diameter --base-mm, centred, bottom at z = 0; --height-mm is not applied
-    k, mid, G, SINK = BASE / (2 * SCENIC[2]), np.array(SCENIC[:2]), 0.0, 0.0
+    k, mid, G, SINK = 2 * RXB / (2 * SCENIC[2]), np.array(SCENIC[:2]), 0.0, 0.0
     log["scenic_base"] = {"centre_master": SCENIC[:2], "r_master": SCENIC[2],
                           "figure_height_mm": round(float((zmax - zmin) * k), 2), "note": "scaled by the base diameter"}
 off = np.array([-mid[0], -mid[1], -zmin])
@@ -207,9 +228,9 @@ mat.node_tree.links.new(tn.outputs["Color"], bsdf.inputs["Base Color"])
 base.data.materials.clear()
 base.data.materials.append(mat)
 uvl = base.data.uv_layers.new(name="UVMap") if not base.data.uv_layers else base.data.uv_layers[0]
-R = BASE / 2
+R = max(RXB, RYB)                          # one scale both ways, so the earth pattern is not stretched on an oval
 for poly in base.data.polygons:
-    top = poly.center.z > 3.0 and poly.normal.z > 0.5 and math.hypot(poly.center.x, poly.center.y) < R - 0.8
+    top = poly.center.z > 3.0 and poly.normal.z > 0.5 and math.hypot(poly.center.x / (RXB - 0.8), poly.center.y / (RYB - 0.8)) < 1
     for li in poly.loop_indices:
         p = base.data.vertices[base.data.loops[li].vertex_index].co
         uvl.data[li].uv = ((0.15 + 0.8 * (p.x + R) / (2 * R)), (0.05 + 0.9 * (p.y + R) / (2 * R))) if top else (0.06, 0.5)

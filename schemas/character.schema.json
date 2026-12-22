@@ -42,6 +42,14 @@
         },
         "shape_back": {
           "type": "string"
+        },
+        "shape_left": {
+          "type": "string",
+          "description": "Shape input only: the figure's own left side, nose to image left (Hunyuan3D-2mv's 'left'). Ignored by the single preset."
+        },
+        "shape_right": {
+          "type": "string",
+          "description": "Shape input only: the figure's own right side, nose to image right (Hunyuan3D-2mv's 'right'). Ignored by the single preset."
         }
       }
     },

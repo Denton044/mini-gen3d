@@ -135,6 +135,7 @@ def cmd_judge(a):
     ch = Character(a.char)
     r = S.judge(ch, glb=a.glb, flat=a.flat, force=a.force, label=a.label)
     print(f"{'reused' if r.reused else 'ran'} {r.dir}\n{r.dir / 'sheet-head.png'}\n{r.dir / 'sheet-full.png'}\n"
+          f"{r.dir / 'sheet-game.png'}\n"
           f"write {r.dir / 'critique.json'} from critique.template.json (schemas/critique.schema.json)")
 
 

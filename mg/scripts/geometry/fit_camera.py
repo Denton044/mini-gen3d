@@ -45,7 +45,10 @@ def project(params, P=V):
 def silhouette(params, scale=1):
     uv = project(params) * scale
     m = np.zeros((H * scale, W * scale), np.uint8)
-    cv2.fillPoly(m, list(np.round(uv[F] * 4).astype(np.int32)), 1, lineType=cv2.LINE_8, shift=2)
+    # One triangle at a time: a single fillPoly call over all triangles is even-odd, so overlapping triangles
+    # cancel wherever they are larger than a pixel (IoU 0.39 instead of 0.73 on a 4096 px source, be-rogue 2026-12-21).
+    for t in np.round(uv[F] * 4).astype(np.int32):
+        cv2.fillConvexPoly(m, t, 1, lineType=cv2.LINE_8, shift=2)
     return m > 0
 
 

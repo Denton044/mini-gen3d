@@ -1,6 +1,6 @@
 """Check an exported GLB against Tabletop's limits (mirrored from the local checkout) and the pilot rules.
 
-    python verify_glb.py <file.glb> <build.json> <landmarks3d.json> <out.json>
+    python verify_glb.py <file.glb> <build.json> <landmarks3d.json> <out.json> [head centre x,y,z in master glTF] [max height m]
 
 Mirrors client/src/Core/GlbPreflight.cs and server/management/Content/Assets/UploadLimits.cs at the recorded SHA:
 header, JSON chunk size, one buffer, no URIs, images (count, side, PNG/JPEG/WebP readable, JPEG ICC note), accessor counts
@@ -161,7 +161,8 @@ mins, maxs = allP.min(0), allP.max(0)
 node_trs = [{k: n[k] for k in ("matrix", "translation", "rotation", "scale") if k in n} for n in J["nodes"]]
 res["bounds_m"] = {"min": mins.tolist(), "max": maxs.tolist(), "size_mm": ((maxs - mins) * 1000).round(2).tolist(),
                    "node_transforms": node_trs}
-ok("bounds_metres_base_at_origin", abs(mins[1]) < 1e-5 and 0.03 < maxs[1] < 0.05 and
+HMAX = float(sys.argv[6]) if len(sys.argv) > 6 else 0.05       # a mounted figure stands taller than the pilot's 32 mm
+ok("bounds_metres_base_at_origin", abs(mins[1]) < 1e-5 and 0.03 < maxs[1] < HMAX and
    abs((mins[0] + maxs[0]) / 2) < 0.005 and abs((mins[2] + maxs[2]) / 2) < 0.005,
    f"y from {mins[1]:.5f} to {maxs[1]:.5f} m (positions through node transforms); base bottom at y = 0")
 # front landmark: eyes from the fit (master glTF coords) -> export metres; must face +Z relative to the head centre
@@ -178,7 +179,7 @@ def to_export(g):  # master glTF (x, y, z) -> blender (x, -z, y) -> mm -> metres
 
 
 eyes = [to_export(lm[k]["xyz"]) for k in ("eye_l_centre", "eye_r_centre") if lm.get(k, {}).get("xyz")]
-head = to_export([-0.06, 0.80, -0.0865])  # head centre (blender x, y, z = -0.06, 0.0865, 0.80)
+head = to_export([float(v) for v in sys.argv[5].split(",")] if len(sys.argv) > 5 else [-0.06, 0.80, -0.0865])  # default: the paladin's
 P = world_pos[(0, 0)]
 near = [float(np.min(np.linalg.norm(P - e, axis=1)) * 1000) for e in eyes]
 res["front_landmark"] = {"eyes_export_m": [e.tolist() for e in eyes], "head_centre_export_m": head.tolist(),

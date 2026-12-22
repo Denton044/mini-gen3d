@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "mini-gen3d/critique.schema.json",
   "title": "Critique of one judged pass",
-  "description": "Written by the judge (LLM or person) after looking at a pass's sheet-head.png and sheet-full.png, saved as critique.json in the pass folder. One defect per entry; the next pass changes one thing and says which defect it targets.",
+  "description": "Written by the judge (LLM or person) after looking at a pass's sheet-head.png, sheet-full.png and sheet-game.png, saved as critique.json in the pass folder. One defect per entry; the next pass changes one thing and says which defect it targets.",
   "type": "object",
   "required": ["stage", "pass", "judge", "blind", "compared_to", "defects", "verdict"],
   "additionalProperties": false,
@@ -20,7 +20,7 @@
         "required": ["view", "region", "defect", "severity"],
         "additionalProperties": false,
         "properties": {
-          "view": {"enum": ["ref", "l34", "lprof", "rear", "rprof", "r34", "full", "gameplay", "clay", "flat"]},
+          "view": {"enum": ["ref", "l34", "lprof", "rear", "rprof", "r34", "full", "gameplay", "game", "clay", "flat"]},
           "region": {"type": "string", "description": "e.g. face, eyes, hair-left, bun, ears, base"},
           "defect": {"type": "string"},
           "severity": {"enum": ["blocker", "major", "minor"]},
