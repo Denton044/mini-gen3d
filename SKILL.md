@@ -1,6 +1,6 @@
 ---
 name: mini-gen3d
-description: Use when the user gives reference images of a character (front, ideally back), or a screen recording of a model turning, and wants a textured digital miniature (GLB) for Tabletop. The LLM writes the brief and the character config, places the annotations, judges every pass from fixed renders, and stops at the user's checkpoints; the mg commands do the 3D work.
+description: Use when the user gives reference images of a character (front, ideally back), a screen recording of a model turning, or a model in an A-pose to recolour and put into other poses, and wants a textured digital miniature (GLB) for Tabletop. The LLM writes the brief and the character config, places the annotations, judges every pass from fixed renders, and stops at the user's checkpoints; the mg commands do the 3D work.
 ---
 
 # Reference images to a digital miniature
@@ -54,7 +54,8 @@ pause only when nothing of yours is running.
 
 ## Process
 
-The order is fixed. Stop at every **checkpoint** and show the user the files named there.
+The order is fixed. Stop at every **checkpoint** and show the user the files named there. A model in an A- or T-pose
+that the user wants recoloured or in other poses has its own order: "One figure in many poses".
 
 ### 1. Intake
 
@@ -635,6 +636,123 @@ writes `refs/side-a-src.png`. `unpink` clears saturated magenta (magic effects) 
   cheek/jaw sphere (r 0.10) with `nv` 0.8-1.0 it scored blind 8 vs 7. Expect a small gain, not a fix; side renders
   of the exact same pose (camera moved, nothing else) are the input that would allow whole-face views.
 - Hidden parts give nothing: her hands cover the chest in side-b, so that side has no chest view.
+
+## One figure in many poses (2026-12-23)
+
+**When the user has a model standing in an A- or T-pose and wants it recoloured or in other poses.** Prepare the
+figure once: cut into pieces, joints measured, colour stored on the A-pose. Each pose then only moves the pieces, so
+poses and palettes combine freely.
+
+**What is proven and what is not.** It ran on one figure in one palette: two poses on foot, each with its own weapon,
+and one on a galloping horse. A second palette and a second figure have not been tried. The scripts are not in the
+repo: `runs/*/fig/README.md` (sculpt) and `runs/*/paint/README.md` (colour and export) list them in order. They hold
+numbers read off that figure: copy them into the new run folder and replace the numbers, never edit them there.
+
+No image or shape model runs in it. The longest computation, the surface from the capture, took about 4 minutes.
+
+| Part | Working time |
+|---|---|
+| palette, and every pose on a plain body | 36 min |
+| capture, pieces and joints, first pose in clay | 94 min |
+| second pose in clay, with its own weapon | 19 min |
+| mounted pose in clay, with the horse captured too | 60 min |
+| colour, light and export of all three | 48 min |
+| giving the horse the rider's light, and the light check | 31 min |
+
+### 1. Choose the baseline
+
+- Arms clear of the body, legs apart, empty hands, and a licence that allows changes (CC0 here).
+- **Look for what the A-pose hides and what cannot bend.** Hard plates carry over as they are. Long hair, skirt and
+  hanging panels, hands, collar, upper back and ankles had to be rebuilt. Tied-up hair and little cloth should save
+  much of that work (not tried yet).
+- Ask what to take from each pose reference: the pose only, or also its weapon, cape or helmet.
+
+### 2. Every pose on a plain body first
+
+Before any capture, put a plain body with the figure's own limb lengths and heel height into every pose. A stand-in
+horse and simple weapons are enough.
+
+- Mark the joints on eight views of the reference, 45 degrees apart, and one from above. Solve them in 3D with one
+  shared camera.
+- Take over the direction of each limb, not its position. Put both feet on the floor and close the hands round the
+  grip.
+- **The reference is a guide.** Work out what each joint has to do: the sword arm copied exactly would have twisted
+  the forearm by about 143 degrees, so the elbow came down by 20 (106 now). Where a robe hides the hips, choose the
+  stance and tell the user.
+- Measure the footprint: the wide stances (20 to 22 mm across) went onto 32 mm bases instead of 25.
+
+**Checkpoint:** the palette ("Palette before models"), and each pose beside its reference from the same camera.
+
+### 3. Capture and take apart, once
+
+- The free web viewer's own frames were enough (see "Rendered turntable instead of a recording"): rings about level,
+  40 degrees above and 25 below, and a closer one round the head, 224 frames in all. Use the grey view for the shape,
+  the unlit colour view for the paint and the metal view for the materials. `runs/*/capture/capture-steps.js` has the
+  browser steps. If the user has the model file, start from that instead (not tried).
+- Draw a frame counter and known colour patches into every frame. Chrome writes BT.709 and OpenCV reads BT.601: undo
+  that exactly, and check it on the patches.
+- Bend the outline hull until its renders match every frame.
+- Cut the surface into one piece per plate: strokes on each plate that grow until a crease or another material stops
+  them.
+- Fit a plain jointed body (CC0) inside the figure in its A-pose. It gives the joints and limb lengths, and replaces
+  the bare skin and the hands.
+
+### 4. First pose in clay
+
+- Plates move rigidly with their bone, skin bends. Then turn hip plates and gauntlets until they clear their
+  neighbours.
+- **The weapon on its own**, traced from the reference flattened along the weapon's axis, with a grip made for this
+  figure's hand. Slim parts read better about 10 % thicker.
+- **Cloth** is draped over the legs while they move: the skirt first, then the hanging panels.
+- **Hair** is separate closed locks laid on the armour. Bending the captured hair made lumps, and draped sheets of
+  hair slid off.
+- Join everything into one closed solid and keep the piece's number for every point: the paint needs it.
+- Check: closed, one piece, centre of mass over the feet, hands touching the grip.
+
+**Checkpoint:** the clay all round, close up and from the game camera, beside the reference.
+
+### 5. More poses
+
+New per pose: the pose file, the weapon, the drape, the placing of the plates and the hair. Put every change behind
+the new pose's name, then rerun an approved pose: it must give the identical file.
+
+On a mount:
+
+- Capture it without a rider, the same way. Solve the seat, knees and shoes against its real surface: the legs opened
+  by up to 9 degrees.
+- Take off its captured reins and stirrups and build new ones for this rider: the reins hung to nobody's hand, and the
+  stirrups were too small for the shoes.
+- Hair and cloth follow the movement: hair hanging straight looked still beside a flying mane.
+- Join rider, mount, weapon and tack with an exact union in Blender. Level the hooves before the export. If the rider
+  looks aside, give the facing check in `verify_glb.py` the mount's eyes.
+
+**Checkpoint:** each new pose in clay.
+
+### 6. Colour on the A-pose
+
+- Every texel knows its piece and its place on the A-pose, and takes the captured colour from there. One set of rules
+  paints every pose. Each colour is a ramp (shadow, main, light) from the approved palette, so another palette means
+  other ramps.
+- **Limit each rule to a piece and a region.** Rules on colour alone spilled every time.
+- **Paint small features by position.** Stones, circlet and ears were blurred or misread in the capture and came out
+  speckled. Fit their outlines once on the A-pose, left and right together, and paint inside them.
+- Paint a dark under-suit into the gaps that open at knees and ankles.
+- **Captured colour brings its own light, the mount's too.** Use it only to tell materials apart and for the fine
+  drawing. Shadow and light come from the ramps and one light from above, worked out on the posed sculpt. Then run the
+  light examination ("One light").
+- Export with `mg/scripts/turntable/bake.py`, `mg/scripts/blender/tabletop_build.py` (`--centre ground`),
+  `mg/scripts/texture/glb_shrink.py` and `mg/scripts/verify/verify_glb.py`. Then "Look before you show".
+
+**Checkpoint:** all finished poses side by side.
+
+Lessons:
+
+- Plain body, then clay, then colour, each with a yes: no approved sculpt had to be redone.
+- **A new check must first fail on a model you know is bad.** The first versions of the light check passed the faulty
+  rider.
+- Keep pymeshlab and torch in separate processes.
+- One statement per line in build scripts: a comment dropped into a packed line cut off the rest of it and broke three
+  builds.
 
 ## Lessons from the lich-king (first character from scratch, 2026-12-14)
 
