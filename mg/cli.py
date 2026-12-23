@@ -11,6 +11,8 @@
                                         fixed render sheet (+ critique template) for the latest cleanup or any GLB
     mg compare <char> name=<judge run> [name=<judge run> ...] [--seed 7]
                                         blind sheet: shuffled letters, key in comparison-key.json (open after scoring)
+    mg spin <file.glb> [--out F.mp4] [--clay] [--still N] [--elev 12] [--frames 144] [--res 1080] [--force]
+                                        turntable video of a finished model: one full turn, 6 s (any GLB)
     mg turntable <char> [step] [--until S] [--force] [--status]
                                         rebuild from a recording of the model turning (characters/<char>/turntable.json)
     mg base <char> [--preview] [--export RUN] [--force] [--label L]
@@ -29,7 +31,7 @@ from . import base as B
 from . import clock as C
 from . import stages as S
 from . import turntable as T
-from .core import ROOT, Character, MgError, hunyuan_python, py, script, validate
+from .core import ROOT, Character, MgError, blender, hunyuan_python, py, script, validate
 
 SKELETON = {
     "name": None,
@@ -157,6 +159,24 @@ def cmd_compare(a):
     print(f"score {out / 'comparison.png'} into {out / 'scores.json'} (schemas/scores.schema.json) before opening the key")
 
 
+def cmd_spin(a):
+    glb = Path(a.glb).resolve()
+    if not glb.is_file():
+        raise MgError(f"no such file: {glb}")
+    out = Path(a.out).resolve() if a.out else glb.with_name(f"{glb.stem}-turntable.mp4")
+    made = Path(f"{out}.png") if a.still else out
+    if made.exists() and not a.force:
+        raise MgError(f"{made} exists: pass --force to replace it, or --out")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    cmd = [blender(), "-b", "--python-exit-code", "1", "--python", script("blender/spin.py"), "--", glb, out]
+    for k in ("frames", "fps", "res", "elev", "still"):
+        cmd += [f"--{k}", getattr(a, k)]
+    r = subprocess.run([str(c) for c in cmd + (["--clay"] if a.clay else [])], capture_output=True, text=True)
+    if r.returncode or not made.exists():
+        raise MgError(f"spin failed:\n{(r.stdout + r.stderr)[-1500:]}")
+    print(made)
+
+
 def cmd_turntable(a):
     ch = Character(a.char)
     if a.runs:
@@ -218,6 +238,11 @@ def main(argv=None):
     p.add_argument("--force", action="store_true"); p.add_argument("--label"); p.set_defaults(f=cmd_judge)
     p = sp.add_parser("compare"); p.add_argument("char"); p.add_argument("items", nargs="+"); p.add_argument("--seed", type=int, default=7)
     p.set_defaults(f=cmd_compare)
+    p = sp.add_parser("spin"); p.add_argument("glb"); p.add_argument("--out"); p.add_argument("--clay", action="store_true")
+    p.add_argument("--still", type=int, default=0, help="only this frame, as <out>.png (1 = front, 73 = back)")
+    p.add_argument("--elev", type=float, default=12.0); p.add_argument("--frames", type=int, default=144)
+    p.add_argument("--fps", type=int, default=24); p.add_argument("--res", type=int, default=1080)
+    p.add_argument("--force", action="store_true"); p.set_defaults(f=cmd_spin)
     p = sp.add_parser("turntable"); p.add_argument("char"); p.add_argument("step", nargs="?", choices=T.ORDER)
     p.add_argument("--until", choices=T.ORDER); p.add_argument("--force", action="store_true"); p.add_argument("--status", action="store_true")
     p.add_argument("--runs", help="build in this folder instead of runs/<char> (trials)"); p.add_argument("--label")

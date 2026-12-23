@@ -153,6 +153,12 @@ and proportions; the head close-up paint follows the model's own proportions. Co
    colour 1024 softens the teeth and eyes; dropping the normal map flattens the brow (both rejected).
    `--format jpeg --no-quant` gives plain JPEG for a viewer without those extensions. For a GLB delivered before this:
    `uv run python mg/scripts/texture/glb_shrink.py in.glb out.glb`, then `verify_glb.py` on the result.
+4. Turntable video, when the user asks to see the model turn: `uv run mg spin <file.glb> [--out F.mp4]`. It takes any GLB,
+   the delivered one included, and writes one full turn (6 s, 1080 px, fixed lights) as `<file>-turntable.mp4` beside the
+   GLB; give `--out runs/<name>/turntable/<name>-turntable.mp4` to keep it out of a delivery folder. `--still 1` (front) or
+   `--still 73` (back) renders one frame in seconds as a test; `--clay` shows it unpainted. The script is
+   `mg/scripts/blender/spin.py`. Do not write another one. `mg turntable` is something else: it rebuilds a model from
+   a recording.
 
 **Checkpoint:** the user approves before the export is delivered. Mark the decision `approved`.
 
@@ -638,5 +644,6 @@ writes `refs/side-a-src.png`. `unpink` clears saturated magenta (magic effects) 
 | `characters/<name>/brief.md`, `character.json`, `turntable.json`, `base.json`, `decisions.jsonl` | you |
 | `runs/<name>/<stage>/<NNN>-<key>/` | mg (run.json: config, input and output hashes, timings) |
 | `runs/<name>/tt/` | mg turntable |
+| `runs/<name>/turntable/<name>-turntable.mp4` | mg spin (with `--out`) |
 | `runs/<name>/base-preview/`, `runs/<name>/base/` | mg base |
 | `runs/<name>/judge/*/critique.json`, `runs/<name>/compare/*/scores.json` | you |

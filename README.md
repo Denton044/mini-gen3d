@@ -30,6 +30,7 @@ uv run mg check <name>
 uv run mg run <name> all                     # or one stage: shape paint fit project head cleanup export
 uv run mg judge <name> [--glb file] [--flat] [--label pass-3]
 uv run mg compare <name> a=<judge run> b=<judge run>
+uv run mg spin <file.glb> [--out file.mp4]   # turntable video of a finished model (one full turn)
 uv run mg turntable <name> [step]            # rebuild from a recording of the model turning
 uv run mg status <name>
 ```
