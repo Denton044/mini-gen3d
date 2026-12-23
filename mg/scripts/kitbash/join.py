@@ -1,4 +1,4 @@
-"""Kitbash: parts of a donor figure joined onto a base figure -> solid.ply, low.npz, tex.png, color.glb.
+"""Kitbash: parts of a donor figure joined onto a base figure -> solid.ply, low.npz, tex.png, parts.png, color.glb.
 
     python join.py <kitbash.json> <out dir> [solid|low|colour ...]
 
@@ -10,6 +10,8 @@ can be posed on its own: turned about a `pivot` (`rot`), or laid along a `bone` 
 mirrored first (`mirror_x`: the exposed left leg used as a right leg). All are joined as distance fields, so the
 result is one closed sculpt. Colour comes from whichever source surface is nearer; `recolour` shifts hues of the
 base's colours (its blue cloth to the donor's red); `fill` gives donor surfaces its footage never saw one colour.
+Every source keeps the light it was captured with: after the colour step run judge/light_check.py with parts.png (1 the
+base, 2 the donor, 3 and up the extra donors).
 
 More than one donor (optional): `donors` names extra donors ({"<name>": {"solid": ..., "textured": ...}}); a part with
 "donor": "<name>" is cut from that one (its take regions and bone in that donor's coordinates, under the same `place`
@@ -690,6 +692,12 @@ if "colour" in steps:
     _, (a, b) = ndi.distance_transform_edt(~cov, return_indices=True)
     img = (T[a, b] + .5).astype(np.uint8)
     cv2.imwrite(str(OUT / "tex.png"), img[..., ::-1])
+    names = ["base", "donor"] + [n for n in (cfg.get("donors") or {}) if any(p_.dn == n for p_ in PARTS)]
+    num = np.array([1] + [names.index(p_.dn or "donor") + 1 for p_ in PARTS] + [1], np.uint8)          # new reins: the base's
+    Tp = np.zeros((TS, TS), np.uint8)
+    Tp[ys, xs] = num[who]
+    cv2.imwrite(str(OUT / "parts.png"), Tp[a, b])              # which source each spot came from, for judge/light_check.py
+    print(f"parts.png: {', '.join(f'{k_} {n_}' for k_, n_ in enumerate(names, 1))}", flush=True)
     m = trimesh.Trimesh(L["v"][L["vm"]], L["fuv"], vertex_normals=L["n"][L["vm"]], process=False)
     uvn = L["uv"] / [TS, TS] if L["uv"].max() > 1.5 else L["uv"]
     m.visual = tv.TextureVisuals(uv=np.c_[uvn[:, 0], 1 - uvn[:, 1]], material=tv.material.PBRMaterial(

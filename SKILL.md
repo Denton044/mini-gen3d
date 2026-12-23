@@ -306,7 +306,8 @@ one model used twice. `R/daggers/place.py` finds the placement from the front ar
   little: the paladin variant with the best front IoU had extra limbs. An ear drawn at two heights gives two ears
   (`R/join-02/remove_ear.py`).
 - Join the weapons with `mg/scripts/kitbash/join.py <kitbash.json> <out dir>` (example `R/join-03/kitbash.json`). It
-  must come out as one closed piece.
+  must come out as one closed piece. Its `parts.png` says which source each spot of the colour map came from: step 8
+  needs it.
 
 **Checkpoint:** the unpainted figure, all round and from the game camera.
 
@@ -362,6 +363,24 @@ when every patch is sharp. `R/legs/shade.py` evens out the slow light changes pe
 light from above, worked out from the shape: warm shadows on skin, drawing kept on leather. The rogue got this on hips
 and legs only; do it for the whole figure next time.
 
+**A model built from two or more components (rider and horse, a kitbash, a weapon from elsewhere) gets a light
+examination before the user sees it.** Each component keeps the light it was painted or captured with, and the preview
+lamp hides that they are at odds. The user had to point it out on a mounted elf: her armour was lit from above, while
+the captured horse under her stayed dark along its back.
+
+    uv run python mg/scripts/judge/light_check.py <name>-tabletop-png.glb <out dir> --parts parts.png --names rider,horse
+
+- `parts.png` is a picture in the layout of the colour map whose grey level is the component's number.
+  `kitbash/join.py` writes it (1 the base, 2 the donor, 3 and up the extra donors); in a build of your own, paint it
+  from the pieces.
+- Look at `light.png`: the colours, and beside them the painted light alone. All components must look like one plaster
+  cast under one lamp. The numbers only stop what is plainly wrong (exit code 1).
+- By eye, because no number can tell a dark brown from a brown in poor light: leather against leather, black against
+  black, metal against metal. That horse was also about one stop darker than its rider in the same materials.
+- To mend it, do not make the whole component brighter or darker. Give each of its materials one main colour and light
+  it again from the shape, by the rule the other component follows (gain under open sky, loss in shade), with a little
+  of the captured drawing kept. Run the check again with `--before <old>-png.glb` to see old above new.
+
 ### 9. Game mesh and export
 
 `R/head2/low.py` (about 36,000 triangles, most detail on the face, face enlarged in the texture layout), then
@@ -379,6 +398,7 @@ every checkpoint look at, and say what you saw in:
 - the figure from behind, behind-left, behind-right and **from low down behind**, with and without the cape;
 - each limb against the brief's garment list;
 - the game camera, all four sides;
+- with two or more components, `light.png` of the light examination (step 8);
 - old against new at the user's own angles (`R/legs/compare.sh`), including the parts that should not have changed.
 
 **Find the cause before fixing a mark.** Look at the same spot in the colour map, in the coloured model without
