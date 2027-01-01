@@ -6,3 +6,10 @@ __pycache__/
 .heavy.lock
 setup/custom_rasterizer_cpu/build/
 setup/custom_rasterizer_cpu/*.egg-info/
+# Reference pictures and generated models stay out of git
+characters/*/cache/
+characters/**/*.png
+characters/**/*.jpg
+characters/**/*.jpeg
+characters/**/*.webp
+characters/**/*.glb
