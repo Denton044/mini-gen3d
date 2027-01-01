@@ -17,6 +17,10 @@
                                         rebuild from a recording of the model turning (characters/<char>/turntable.json)
     mg base <char> [--preview] [--export RUN] [--force] [--label L]
                                         scenic scatter on the export's base (characters/<char>/base.json)
+    mg print check <file.stl> [--base 3] [--wall 0.4] [--fix]
+                                        is a print file closed, one body, balanced, and how much of it is too thin
+    mg print colour <solid.stl> <painted.npz|ply> [--out stem] [--slim N] [--base 3]
+                                        colour print files (3MF and OBJ) from a print shape and a painted model
     mg status <char>                    latest run of every stage, verified flags, open decisions
     mg clock <name> start|pause|resume|stop|report [note]
                                         work clock: active time on a character, excluding waits for the user
@@ -25,6 +29,7 @@ import argparse
 import json
 import subprocess
 import sys
+from importlib.util import find_spec
 from pathlib import Path
 
 from . import base as B
@@ -194,6 +199,40 @@ def cmd_base(a):
           f"{r.dir / 'sheet.jpg'}\n{r.dir / 'base.jpg'}")
 
 
+def cmd_print_check(a):
+    stl = Path(a.stl).resolve()
+    if not stl.is_file():
+        raise MgError(f"no such file: {stl}")
+    out = stl.with_suffix(".check.json")
+    sound = subprocess.run([py(), script("print/check.py"), str(stl), "--base", str(a.base), "--out", str(out)]
+                           + (["--fix"] if a.fix else [])).returncode
+    if not out.exists():
+        raise MgError(f"{stl.name} could not be read")
+    walls = stl.with_suffix(".walls.json")
+    r = subprocess.run([blender(), "-b", "--factory-startup", "--python-exit-code", "1", "--python", script("print/walls.py"),
+                        "--", str(stl), str(walls), str(a.base), str(a.wall)], capture_output=True, text=True)
+    if r.returncode or not walls.exists():
+        raise MgError(f"walls failed:\n{(r.stdout + r.stderr)[-1500:]}")
+    w = json.loads(walls.read_text())
+    walls.unlink()
+    out.write_text(json.dumps(json.loads(out.read_text()) | {"walls": w}, indent=1))
+    print(f"  thin: {w['under_least_pct']}% of the surface is under {w['least_mm']} mm, {w['under_0.3_pct']}% under 0.3 mm"
+          + "".join(f"\n    near {c['near_mm']}: {c['share_of_thin_pct']}% of it, mostly {c['median_mm']} mm" for c in w["worst"][:3])
+          + f"\n{out}")
+    if sound:
+        raise MgError(f"{stl.name} is not one closed body" + ("" if a.fix else ": try --fix"))
+
+
+def cmd_print_colour(a):
+    stl = Path(a.stl).resolve()
+    out = Path(a.out).resolve() if a.out else stl.with_name(f"{stl.stem}-colour")
+    cmd = [py(), script("print/colour.py"), str(stl), str(Path(a.painted).resolve()), str(out), "--base", str(a.base),
+           "--slim", str(a.slim), "--most", str(a.most)]
+    if subprocess.run(cmd).returncode:
+        raise MgError("no colour files made")
+    print(f"{out}.3mf\n{out}-obj.zip\nopen one and look at it before sending it anywhere")
+
+
 def cmd_clock(a):
     if a.event != "report":
         rec = C.mark(a.name, a.event, " ".join(a.note))
@@ -251,6 +290,16 @@ def main(argv=None):
     p = sp.add_parser("base"); p.add_argument("char"); p.add_argument("--preview", action="store_true")
     p.add_argument("--export", help="export run folder to build on (default: the latest export)")
     p.add_argument("--force", action="store_true"); p.add_argument("--label"); p.set_defaults(f=cmd_base)
+    pr = sp.add_parser("print").add_subparsers(dest="what", required=True)
+    p = pr.add_parser("check"); p.add_argument("stl"); p.add_argument("--base", type=float, default=0.0, help="height of the base in mm")
+    p.add_argument("--wall", type=float, default=0.4, help="thinnest wall the printer holds, in mm"); p.add_argument("--fix", action="store_true")
+    p.set_defaults(f=cmd_print_check)
+    p = pr.add_parser("colour"); p.add_argument("stl"); p.add_argument("painted"); p.add_argument("--out", help="path without an ending")
+    p.add_argument("--slim", type=int, default=0); p.add_argument("--most", type=int, default=1350000)
+    p.add_argument("--base", type=float, default=0.0); p.set_defaults(f=cmd_print_colour)
+    if find_spec("mg.publish"):  # an extra command that only some copies of this repo have
+        from . import publish
+        publish.add_command(sp)
     p = sp.add_parser("status"); p.add_argument("char"); p.set_defaults(f=cmd_status)
     p = sp.add_parser("clock"); p.add_argument("name"); p.add_argument("event", choices=list(C.EVENTS) + ["report"])
     p.add_argument("note", nargs="*"); p.set_defaults(f=cmd_clock)
