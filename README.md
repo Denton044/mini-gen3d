@@ -7,7 +7,10 @@ close-up head paint, cleanup in Blender, and an export checked against Tabletop'
 
 - **Agents:** read [`SKILL.md`](SKILL.md) first. It is the process.
 - **Why it is built this way:** [`DESIGN.md`](DESIGN.md).
-- **Worked example:** `characters/paladin/`, the blood-elf paladin from the pilot (history in `docs/`).
+- **Worked example:** the settings in `characters/paladin/`, from the pilot (history in `docs/`).
+
+The reference pictures and generated models are not in this repo. `characters/` holds settings and notes only, as
+examples to read: to build something, start a character of your own with your own pictures.
 
 ## Setup
 
@@ -35,12 +38,6 @@ uv run mg turntable <name> [step]            # rebuild from a recording of the m
 uv run mg status <name>
 ```
 
-The paladin rebuilds from its cache in about 90 seconds:
-
-```sh
-uv run mg run paladin all
-```
-
 A character can also be rebuilt from a screen recording of its reference model turning: see "Turntable" in `SKILL.md`.
 It needs the Hunyuan environment for every step, not only for inference, and three.js for the comparison page
 (`MG_THREE`, default `~/personal/tabletop/web/node_modules/three`). Recordings and models stay in `runs/`, outside git.
@@ -49,5 +46,5 @@ It needs the Hunyuan environment for every step, not only for inference, and thr
 
 ```sh
 uv run pytest                                # schemas and derived values (fast)
-uv run pytest -m slow -o addopts=""          # rebuild the paladin and compare with the recorded files byte for byte
+uv run pytest -m slow -o addopts=""          # rebuild the paladin byte for byte (skipped: its pictures are not here)
 ```

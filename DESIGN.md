@@ -64,8 +64,8 @@ renders the model with a flat colour, separating geometry from paint defects (th
 later be a Claude API call without changing the files.
 
 **Inference is optional per stage.** `stages.<stage>.cache` names a GLB to reuse. The paladin's shape, paint and
-head close-up are cached in `characters/paladin/cache/` (14 MB), so its rebuild takes 90 seconds and needs no GPU
-model.
+head close-up were cached in `characters/paladin/cache/` (14 MB), so its rebuild took 90 seconds and needed no GPU
+model. Its pictures and cache are no longer in this repo.
 
 ## Verified so far
 

@@ -4,6 +4,8 @@ The hashes and where they come from are in paladin_expected.json. Update them on
 result (rebuild with that one change undone: the old hashes must match) and comparing old and new renders.
 
     uv run pytest -m slow
+
+The paladin's pictures and cached models are not in the public repo; without them the test is skipped.
 """
 import hashlib
 import json
@@ -14,7 +16,8 @@ import pytest
 from mg import stages as S
 from mg.core import Character, ROOT
 
-pytestmark = pytest.mark.slow
+NEEDS = [ROOT / "characters/paladin" / p for p in ("refs/front-src.png", "refs/back-src.png", "cache/hy-mv-03/shape.glb")]
+pytestmark = [pytest.mark.slow, pytest.mark.skipif(not all(p.exists() for p in NEEDS), reason="needs the paladin's pictures and models")]
 
 
 def test_paladin_rebuild_matches(tmp_path, monkeypatch):

@@ -59,6 +59,8 @@ that the user wants recoloured or in other poses has its own order: "One figure 
 
 ### 1. Intake
 
+The examples in `characters/` are settings and notes only: their pictures and models are not in this repo.
+
 1. `uv run mg new <name>`, copy the user's images into `characters/<name>/refs/` unchanged, and record their sha256
    in `refs/SOURCES.sha256`.
 2. Look at every image. Work out which is the front and which the back. Then
