@@ -17,6 +17,7 @@ mg = "mg.cli:main"
 
 [dependency-groups]
 dev = ["pytest>=8"]
+print = ["pymeshlab>=2023.12"]  # only for: mg print colour --slim
 
 [build-system]
 requires = ["hatchling"]
